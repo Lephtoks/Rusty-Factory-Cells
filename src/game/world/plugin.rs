@@ -28,7 +28,13 @@ fn init_representer(
     mut commands: Commands,
     mut store: ResMut<RepresenterStore>,
 ) {
-    store.set(Representer::one(TileBlock::Entity(create_block_entity(&mut commands, BlockType::Drill))));
+    let mut representer = Representer::one(TileBlock::Entity(create_block_entity(&mut commands, BlockType::Drill)));
+    representer.insert(
+        IVec2::new(1, 2),
+        TileBlock::Entity(create_block_entity(&mut commands, BlockType::Drill)),
+    );
+    store.set(representer);
+    store.extend(3, &mut commands);
 }
 fn process_block_state(
     blocks: Query<(&mut Sprite, &BlockState), Changed<BlockState>>,

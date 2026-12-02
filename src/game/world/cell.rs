@@ -8,6 +8,7 @@ use bevy::prelude::*;
 use bevy::sprite_render::{TileData, TilemapChunk, TilemapChunkTileData};
 use crate::game::data::atlas::{AnimatedSpriteAtlas, BlockAtlas};
 use crate::game::data::blocks::BlockCatalog;
+use crate::game::data::direction::Direction;
 use crate::game::world::blocks::{AnimateSprite, BlockState, BlockType, StaticBlock, WrongBlockMarker};
 use crate::game::world::camera::MainCamera;
 use crate::game::world::grid::{TileArea, TileGrid};
@@ -287,8 +288,8 @@ impl Cell {
             return;
         };
 
-
+        // TODO: delta -> direction
         let grid = TileGrid::new(chunk, global_transform);
-        store.place(&mut commands, chunk, cell, cell_entity, grid.world_to_tile(pointer_world));
+        store.place(&mut commands, chunk, cell, cell_entity, grid.world_to_tile(pointer_world), Direction::RIGHT);
     }
 }

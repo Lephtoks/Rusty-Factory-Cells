@@ -13,7 +13,7 @@ pub struct BlockDef {
     pub animations: Vec<SpriteAnimationId>,
 }
 
-#[derive(Component)]
+#[derive(Component, Clone)]
 pub enum BlockState {
     GHOST,
     WORKING,
@@ -54,7 +54,7 @@ pub enum BlockType {
     Rock
 }
 
-#[derive(Component)]
+#[derive(Component, Clone)]
 pub struct AnimateSprite {
     pub id: SpriteAnimationId,
     pub time: f32,
