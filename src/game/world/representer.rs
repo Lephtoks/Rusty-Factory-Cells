@@ -95,7 +95,7 @@ impl Representer {
         for (offset, block) in &self.map {
             let target = pos + *offset;
             let mut transform = chunk.calculate_tile_transform(target.as_uvec2());
-            transform.translation.z = 1.;
+            transform.translation.z = 2.;
 
             match block {
                 TileBlock::Entity(entity) => {
