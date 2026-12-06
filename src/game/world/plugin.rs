@@ -1,6 +1,6 @@
 use crate::game::world::cell::Cell;
 use bevy::prelude::*;
-use crate::game::data::atlas::BlockAtlas;
+use crate::game::data::atlas::{AnimatedSpriteAtlas, BlockAtlas};
 use crate::game::world::blocks::AnimateSprite;
 
 pub struct WorldPlugin;
@@ -13,11 +13,15 @@ impl Plugin for WorldPlugin {
 }
 fn animate_sprites(
     block_animations: Res<BlockAtlas>,
+    atlases: Res<Assets<AnimatedSpriteAtlas>>,
     time: Res<Time>,
     mut animated_sprites: Query<(&mut Sprite, &mut AnimateSprite)>,
 ) {
     for (mut sprite, mut anim_sprite) in &mut animated_sprites {
-        let Some(anim) = block_animations.0.animation(&anim_sprite.id) else {
+        let Some(anim) = atlases.get(&block_animations.0) else {
+            continue;
+        };
+        let Some(anim) = anim.animation(&anim_sprite.id) else {
             warn!("Unable to use animation '{}'!", anim_sprite.id);
             continue;
         };
@@ -59,6 +63,7 @@ fn create_cells(
 fn spawn_animation_preview(
     mut commands: Commands,
     animations: Option<Res<BlockAtlas>>,
+    atlases: Res<Assets<AnimatedSpriteAtlas>>,
     mut spawned: Local<bool>,
 ) {
     if *spawned {
@@ -69,13 +74,17 @@ fn spawn_animation_preview(
         return;
     };
 
+    let Some(animations) = atlases.get(&animations.0) else {
+        return;
+    };
+
     *spawned = true;
 
-    let mut ids: Vec<_> = animations.0.animations.keys().cloned().collect();
+    let mut ids: Vec<_> = animations.animations.keys().cloned().collect();
     ids.sort_by(|a, b| a.0.cmp(&b.0));
 
     for (i, id) in ids.iter().enumerate() {
-        let Some(sprite) = animations.0.sprite(id) else {
+        let Some(sprite) = animations.sprite(id) else {
             continue;
         };
 

@@ -1,3 +1,4 @@
 pub mod animations;
 pub mod atlas;
 pub mod blocks;
+pub mod atlases;

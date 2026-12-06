@@ -1,3 +1,4 @@
+use std::any::TypeId;
 use std::collections::HashMap;
 use bevy::asset::io::Reader;
 use bevy::asset::{AssetLoader, LoadContext, LoadDirectError, RenderAssetUsages};
@@ -7,39 +8,37 @@ use bevy::image::{
 use bevy::prelude::*;
 use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
 use crate::game::data::animations::{AtlasAnimationDef, AtlasManifest};
+use crate::game::data::atlases::Atlas;
+pub(crate) use crate::game::data::atlases::BlockAtlas;
 use crate::game::world::blocks::SpriteAnimationId;
 
-pub const BLOCKS_ATLAS_PATH: &str = "data/blocks.atlas.ron";
+pub const BLOCKS_ATLAS_PATH: &str = "";
 
+#[derive(Resource)]
+struct AtlasRegistry(HashMap<Handle<AnimatedSpriteAtlas>, fn(&mut Commands, Handle<AnimatedSpriteAtlas>)>);
 pub struct AtlasPlugin;
-
+impl AtlasPlugin {
+    fn new() -> Self {
+        AtlasPlugin {}
+    }
+}
 impl Plugin for AtlasPlugin {
     fn build(&self, app: &mut App) {
         app.init_asset::<AnimatedSpriteAtlas>()
             .register_asset_loader(AtlasLoader);
-    }
-}
 
-pub struct BlockAtlasPlugin;
+        app.insert_resource(AtlasRegistry(HashMap::new()));
 
-impl Plugin for BlockAtlasPlugin {
-    fn build(&self, app: &mut App) {
-        if !app.is_plugin_added::<AtlasPlugin>() {
-            app.add_plugins(AtlasPlugin);
-        }
-
-        app.add_systems(Startup, load_block_atlas)
+        app.add_systems(Startup, load_atlases)
             .add_systems(
                 Update,
-                apply_block_atlas.run_if(on_message::<AssetEvent<AnimatedSpriteAtlas>>),
+                apply_atlases.run_if(on_message::<AssetEvent<AnimatedSpriteAtlas>>),
             );
     }
 }
 
-#[derive(Resource)]
-pub struct BlockAtlas(pub AnimatedSpriteAtlas);
 
-#[derive(Asset, TypePath, Clone)]
+#[derive(Asset, TypePath)]
 pub struct AnimatedSpriteAtlas {
     pub image: Handle<Image>,
     pub layout: Handle<TextureAtlasLayout>,
@@ -76,31 +75,47 @@ pub struct SpriteAnimation {
 }
 
 
-#[derive(Resource)]
-struct BlockAtlasSource(Handle<AnimatedSpriteAtlas>);
 
-fn load_block_atlas(mut commands: Commands, asset_server: Res<AssetServer>) {
-    commands.insert_resource(BlockAtlasSource(asset_server.load(BLOCKS_ATLAS_PATH)));
+fn load_atlases(
+    asset_server: Res<AssetServer>,
+    mut registry: ResMut<AtlasRegistry>,
+) {
+    struct Shortcut<'a, 'b, 'c> {
+        asset_server: &'a Res<'b, AssetServer>,
+        registry: &'a mut ResMut<'c, AtlasRegistry>,
+    }
+    impl<'a, 'b, 'c> Shortcut<'a, 'b, 'c> {
+        fn load_atlas<T: Atlas>(&mut self) {
+            let handle = self.asset_server.load::<AnimatedSpriteAtlas>(T::PATH);
+            self.registry.0.insert(handle.clone(), T::represent());
+        }
+    }
+    let mut register = Shortcut {
+        asset_server: &asset_server,
+        registry: &mut registry
+    };
+
+    register.load_atlas::<BlockAtlas>();
 }
 
-fn apply_block_atlas(
+fn apply_atlases(
     mut commands: Commands,
-    source: Res<BlockAtlasSource>,
     mut events: MessageReader<AssetEvent<AnimatedSpriteAtlas>>,
-    atlases: Res<Assets<AnimatedSpriteAtlas>>,
+    registry: Res<AtlasRegistry>,
+    asset_server: Res<AssetServer>,
 ) {
     for event in events.read() {
         let id = match event {
             AssetEvent::Added { id } | AssetEvent::Modified { id } => *id,
             _ => continue,
         };
-
-        if id != source.0.id() {
+        
+        let Some(handle) = asset_server.get_id_handle::<AnimatedSpriteAtlas>(id) else {
             continue;
-        }
+        };
 
-        if let Some(atlas) = atlases.get(id) {
-            commands.insert_resource(BlockAtlas(atlas.clone()));
+        if let Some(represent) = registry.0.get(&handle) {
+            represent(&mut commands, handle);
         }
     }
 }
