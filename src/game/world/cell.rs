@@ -1,9 +1,31 @@
+use std::collections::HashMap;
 use bevy::image::{ImageArrayLayout, ImageLoaderSettings};
 use bevy::prelude::*;
 use bevy::sprite_render::{TileData, TilemapChunk, TilemapChunkTileData};
+use crate::game::world::blocks::StaticBlock;
 
 #[derive(Component)]
-pub struct Cell;
+pub struct Cell {
+    blocks: HashMap<IVec2, TileBlock>,
+}
+impl Cell {
+    pub fn new() -> Self {
+        Cell {
+            blocks: HashMap::new(),
+        }
+    }
+
+    pub fn add_block(&mut self, pos: IVec2, block: TileBlock) {
+        self.blocks.insert(pos, block);
+    }
+    pub fn remove_block(&mut self, pos: IVec2) {
+        self.blocks.remove(&pos);
+    }
+}
+pub enum TileBlock {
+    Entity(Entity),
+    Static(StaticBlock)
+}
 
 const TILE_SIZE: u32 = 32;
 impl Cell {

@@ -1,0 +1,32 @@
+[
+    (
+        block_type: Drill,
+        health: 120.0,
+        animations: ["drill_idle", "drill_work"],
+    ),
+    (
+        block_type: Furnace,
+        health: 200.0,
+        animations: ["furnace_idle", "furnace_work"],
+    ),
+    (
+        block_type: Turret,
+        health: 150.0,
+        animations: ["turret_idle", "turret_shoot"],
+    ),
+    (
+        block_type: Conveyor,
+        health: 80.0,
+        animations: ["conveyor_idle", "conveyor_run"],
+    ),
+    (
+        block_type: CellAnchor,
+        health: 500.0,
+        animations: ["cell_anchor_idle"],
+    ),
+    (
+        block_type: Rock,
+        health: 60.0,
+        animations: [],
+    ),
+]
