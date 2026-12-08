@@ -1,0 +1,47 @@
+[
+    (
+        id: "drill_idle",
+        texture: "textures/blocks/drill_idle.png",
+        fps: 4.0,
+    ),
+    (
+        id: "drill_work",
+        texture: "textures/blocks/drill_work.png",
+        fps: 10.0,
+    ),
+    (
+        id: "furnace_idle",
+        texture: "textures/blocks/furnace_idle.png",
+        fps: 3.0,
+    ),
+    (
+        id: "furnace_work",
+        texture: "textures/blocks/furnace_work.png",
+        fps: 8.0,
+    ),
+    (
+        id: "turret_idle",
+        texture: "textures/blocks/turret_idle.png",
+        fps: 4.0,
+    ),
+    (
+        id: "turret_shoot",
+        texture: "textures/blocks/turret_shoot.png",
+        fps: 12.0,
+    ),
+    (
+        id: "conveyor_idle",
+        texture: "textures/blocks/conveyor_idle.png",
+        fps: 4.0,
+    ),
+    (
+        id: "conveyor_run",
+        texture: "textures/blocks/conveyor_run.png",
+        fps: 10.0,
+    ),
+    (
+        id: "cell_anchor_idle",
+        texture: "textures/blocks/cell_anchor_idle.png",
+        fps: 2.0,
+    ),
+]

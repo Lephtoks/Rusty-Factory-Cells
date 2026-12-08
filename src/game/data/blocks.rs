@@ -3,6 +3,7 @@ use bevy::asset::{AssetLoader, LoadContext};
 use bevy::prelude::*;
 use serde::{Deserialize, Serialize};
 
+use crate::game::data::atlas::BlockAtlasPlugin;
 use crate::game::world::blocks::BlockDef;
 
 pub const BLOCKS_PATH: &str = "data/blocks.ron";
@@ -49,6 +50,7 @@ pub struct BlockDataPlugin;
 impl Plugin for BlockDataPlugin {
     fn build(&self, app: &mut App) {
         app.init_asset::<BlockDefs>()
-            .register_asset_loader(BlockDefsLoader);
+            .register_asset_loader(BlockDefsLoader)
+            .add_plugins(BlockAtlasPlugin);
     }
 }

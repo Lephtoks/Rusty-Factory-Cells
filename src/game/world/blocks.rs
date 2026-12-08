@@ -16,6 +16,31 @@ pub struct BlockDef {
 #[serde(transparent)]
 pub struct BlockAnimationId(pub String);
 
+impl From<&str> for BlockAnimationId {
+    fn from(value: &str) -> Self {
+        Self(value.to_owned())
+    }
+}
+
+impl From<String> for BlockAnimationId {
+    fn from(value: String) -> Self {
+        Self(value)
+    }
+}
+
+impl std::fmt::Display for BlockAnimationId {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct BlockAnimation {
+    pub id: BlockAnimationId,
+    pub fps: f32,
+    pub sprites: Vec<usize>,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum BlockType {
     Drill,
