@@ -9,36 +9,29 @@ pub struct StaticBlock {
 pub struct BlockDef {
     pub block_type: BlockType,
     pub health: f32,
-    pub animations: Vec<BlockAnimationId>,
+    pub animations: Vec<SpriteAnimationId>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(transparent)]
-pub struct BlockAnimationId(pub String);
+pub struct SpriteAnimationId(pub String);
 
-impl From<&str> for BlockAnimationId {
+impl From<&str> for SpriteAnimationId {
     fn from(value: &str) -> Self {
         Self(value.to_owned())
     }
 }
 
-impl From<String> for BlockAnimationId {
+impl From<String> for SpriteAnimationId {
     fn from(value: String) -> Self {
         Self(value)
     }
 }
 
-impl std::fmt::Display for BlockAnimationId {
+impl std::fmt::Display for SpriteAnimationId {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str(&self.0)
     }
-}
-
-#[derive(Debug, Clone, PartialEq)]
-pub struct BlockAnimation {
-    pub id: BlockAnimationId,
-    pub fps: f32,
-    pub sprites: Vec<usize>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]

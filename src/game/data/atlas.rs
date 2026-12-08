@@ -1,343 +1,282 @@
 use std::collections::HashMap;
-
-use bevy::asset::{LoadState, RenderAssetUsages};
-use bevy::image::{ImageSampler, TextureAtlas, TextureAtlasLayout};
+use bevy::asset::io::Reader;
+use bevy::asset::{AssetLoader, LoadContext, LoadDirectError, RenderAssetUsages};
+use bevy::image::{
+    ImageSampler, TextureAtlas, TextureAtlasBuilder, TextureAtlasBuilderError, TextureAtlasLayout,
+};
 use bevy::prelude::*;
 use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
+use crate::game::data::animations::{AtlasAnimationDef, AtlasManifest};
+use crate::game::world::blocks::SpriteAnimationId;
 
-use crate::game::data::animations::{
-    ANIMATIONS_PATH, BlockAnimationDef, BlockAnimationDefs, BlockAnimationDefsLoader,
-};
-use crate::game::world::blocks::{BlockAnimation, BlockAnimationId};
+pub const BLOCKS_ATLAS_PATH: &str = "data/blocks.atlas.ron";
 
-pub const BLOCK_FRAME_SIZE: u32 = 32;
+pub struct AtlasPlugin;
 
-pub const ATLAS_COLUMNS: u32 = 8;
-
-#[derive(Resource, Debug, Clone)]
-pub struct BlockAnimations {
-    pub image: Handle<Image>,
-    pub layout: Handle<TextureAtlasLayout>,
-    pub animations: HashMap<BlockAnimationId, BlockAnimation>,
-}
-
-impl BlockAnimations {
-    pub fn sprite(&self, id: &BlockAnimationId) -> Option<Sprite> {
-        let animation = self.animations.get(id)?;
-        let index = *animation.sprites.first()?;
-
-        Some(Sprite::from_atlas_image(
-            self.image.clone(),
-            TextureAtlas {
-                layout: self.layout.clone(),
-                index,
-            },
-        ))
+impl Plugin for AtlasPlugin {
+    fn build(&self, app: &mut App) {
+        app.init_asset::<AnimatedSpriteAtlas>()
+            .register_asset_loader(AtlasLoader);
     }
-}
-
-#[derive(Component, Debug, Clone)]
-pub struct BlockAnimationPlayer {
-    pub animation: BlockAnimationId,
-    pub frame: usize,
-    pub elapsed: f32,
-}
-
-impl BlockAnimationPlayer {
-    pub fn new(animation: impl Into<BlockAnimationId>) -> Self {
-        Self {
-            animation: animation.into(),
-            frame: 0,
-            elapsed: 0.0,
-        }
-    }
-}
-
-#[derive(Resource)]
-struct BlockAtlasLoader {
-    defs: Handle<BlockAnimationDefs>,
-    strips: Vec<(BlockAnimationDef, Handle<Image>)>,
-}
-
-struct BuiltBlockAtlas {
-    image: Image,
-    layout: TextureAtlasLayout,
-    animations: HashMap<BlockAnimationId, BlockAnimation>,
-}
-
-#[derive(Debug, thiserror::Error)]
-enum BlockAtlasError {
-    #[error("animation `{id}` strip is {width}x{height}, expected square {frame_size}px frames")]
-    InvalidStripSize {
-        id: BlockAnimationId,
-        width: u32,
-        height: u32,
-        frame_size: u32,
-    },
-    #[error("animation `{id}` strip could not be converted to RGBA8")]
-    UnsupportedFormat { id: BlockAnimationId },
 }
 
 pub struct BlockAtlasPlugin;
 
 impl Plugin for BlockAtlasPlugin {
     fn build(&self, app: &mut App) {
-        app.init_asset::<BlockAnimationDefs>()
-            .register_asset_loader(BlockAnimationDefsLoader)
-            .add_systems(Startup, request_block_atlas)
+        if !app.is_plugin_added::<AtlasPlugin>() {
+            app.add_plugins(AtlasPlugin);
+        }
+
+        app.add_systems(Startup, load_block_atlas)
             .add_systems(
                 Update,
-                build_block_atlas.run_if(resource_exists::<BlockAtlasLoader>),
-            )
-            .add_systems(
-                Update,
-                animate_block_sprites.run_if(resource_exists::<BlockAnimations>),
+                apply_block_atlas.run_if(on_message::<AssetEvent<AnimatedSpriteAtlas>>),
             );
     }
 }
 
-fn request_block_atlas(mut commands: Commands, asset_server: Res<AssetServer>) {
-    commands.insert_resource(BlockAtlasLoader {
-        defs: asset_server.load(ANIMATIONS_PATH),
-        strips: Vec::new(),
-    });
+#[derive(Resource)]
+pub struct BlockAtlas(pub AnimatedSpriteAtlas);
+
+#[derive(Asset, TypePath, Clone)]
+pub struct AnimatedSpriteAtlas {
+    pub image: Handle<Image>,
+    pub layout: Handle<TextureAtlasLayout>,
+    pub animations: HashMap<SpriteAnimationId, SpriteAnimation>,
 }
 
-fn build_block_atlas(
+impl AnimatedSpriteAtlas {
+    pub fn animation(&self, id: &SpriteAnimationId) -> Option<&SpriteAnimation> {
+        self.animations.get(id)
+    }
+
+    pub fn sprite(&self, id: &SpriteAnimationId) -> Option<Sprite> {
+        let animation = self.animation(id)?;
+        Some(self.sprite_at(animation, 0))
+    }
+
+    pub fn sprite_at(&self, animation: &SpriteAnimation, frame: usize) -> Sprite {
+        let index = animation.sprites.get(frame).copied().unwrap_or(0);
+        Sprite::from_atlas_image(
+            self.image.clone(),
+            TextureAtlas {
+                layout: self.layout.clone(),
+                index,
+            },
+        )
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SpriteAnimation {
+    pub id: SpriteAnimationId,
+    pub fps: f32,
+    pub sprites: Vec<usize>,
+}
+
+
+#[derive(Resource)]
+struct BlockAtlasSource(Handle<AnimatedSpriteAtlas>);
+
+fn load_block_atlas(mut commands: Commands, asset_server: Res<AssetServer>) {
+    commands.insert_resource(BlockAtlasSource(asset_server.load(BLOCKS_ATLAS_PATH)));
+}
+
+fn apply_block_atlas(
     mut commands: Commands,
-    asset_server: Res<AssetServer>,
-    defs_assets: Res<Assets<BlockAnimationDefs>>,
-    mut images: ResMut<Assets<Image>>,
-    mut layouts: ResMut<Assets<TextureAtlasLayout>>,
-    mut loader: ResMut<BlockAtlasLoader>,
+    source: Res<BlockAtlasSource>,
+    mut events: MessageReader<AssetEvent<AnimatedSpriteAtlas>>,
+    atlases: Res<Assets<AnimatedSpriteAtlas>>,
 ) {
-    match asset_server.get_load_state(loader.defs.id()) {
-        Some(LoadState::Loaded) => {}
-        Some(LoadState::Failed(error)) => {
-            error!("failed to load `{ANIMATIONS_PATH}`: {error}");
-            commands.remove_resource::<BlockAtlasLoader>();
-            return;
+    for event in events.read() {
+        let id = match event {
+            AssetEvent::Added { id } | AssetEvent::Modified { id } => *id,
+            _ => continue,
+        };
+
+        if id != source.0.id() {
+            continue;
         }
-        _ => return,
-    }
 
-    let Some(defs) = defs_assets.get(&loader.defs) else {
-        return;
-    };
-
-    if defs.0.is_empty() {
-        warn!("`{ANIMATIONS_PATH}` contains no block animations");
-        commands.remove_resource::<BlockAtlasLoader>();
-        return;
-    }
-
-    if loader.strips.is_empty() {
-        loader.strips = defs.0.iter().cloned().map(|def| {
-                let handle = asset_server.load(def.texture.clone());
-                (def, handle)
-            }).collect();
-        return;
-    }
-
-    for (def, handle) in &loader.strips {
-        match asset_server.get_load_state(handle.id()) {
-            Some(LoadState::Loaded) => {}
-            Some(LoadState::Failed(error)) => {
-                error!(
-                    "failed to load texture `{}` for animation `{}`: {error}",
-                    def.texture, def.id.0
-                );
-                commands.remove_resource::<BlockAtlasLoader>();
-                return;
-            }
-            _ => return,
+        if let Some(atlas) = atlases.get(id) {
+            commands.insert_resource(BlockAtlas(atlas.clone()));
         }
     }
+}
 
-    let strips: Vec<_> = loader
-        .strips
-        .iter()
-        .filter_map(|(def, handle)| images.get(handle).map(|image| (def, image)))
-        .collect();
+#[derive(Default, TypePath)]
+pub struct AtlasLoader;
 
-    if strips.len() != loader.strips.len() {
-        return;
+impl AssetLoader for AtlasLoader {
+    type Asset = AnimatedSpriteAtlas;
+    type Settings = ();
+    type Error = AtlasLoaderError;
+
+    async fn load(
+        &self,
+        reader: &mut dyn Reader,
+        _settings: &Self::Settings,
+        load_context: &mut LoadContext<'_>,
+    ) -> Result<Self::Asset, Self::Error> {
+        let mut bytes = Vec::new();
+        reader.read_to_end(&mut bytes).await?;
+
+        let manifest: AtlasManifest = ron::de::from_bytes(&bytes)?;
+
+        let mut strips = Vec::with_capacity(manifest.0.len());
+        for def in manifest.0 {
+            let image = load_context
+                .load_builder()
+                .load_value::<Image>(def.texture.clone())
+                .await
+                .map_err(|source| AtlasLoaderError::Texture {
+                    id: def.id.clone(),
+                    source,
+                })?;
+
+            strips.push((def, image.take()));
+        }
+
+        let built = assemble_atlas(&strips)?;
+        let image = load_context.add_labeled_asset("image", built.image);
+        let layout = load_context.add_labeled_asset("layout", built.layout);
+
+        Ok(AnimatedSpriteAtlas {
+            image,
+            layout,
+            animations: built.animations,
+        })
     }
 
-    match assemble_atlas(&strips) {
-        Ok(built) => {
-            info!(
-                "built block atlas: {} animations, {} frames",
-                built.animations.len(),
-                built
-                    .animations
-                    .values()
-                    .map(|animation| animation.sprites.len())
-                    .sum::<usize>()
-            );
-
-            let image = images.add(built.image);
-            let layout = layouts.add(built.layout);
-
-            commands.insert_resource(BlockAnimations {
-                image,
-                layout,
-                animations: built.animations,
-            });
-            commands.remove_resource::<BlockAtlasLoader>();
-        }
-        Err(error) => {
-            error!("failed to build block atlas: {error}");
-            commands.remove_resource::<BlockAtlasLoader>();
-        }
+    fn extensions(&self) -> &[&str] {
+        &["atlas.ron"]
     }
+}
+
+struct BuiltAtlas {
+    image: Image,
+    layout: TextureAtlasLayout,
+    animations: HashMap<SpriteAnimationId, SpriteAnimation>,
+}
+
+#[derive(Debug, thiserror::Error)]
+pub enum AtlasLoaderError {
+    #[error("failed to read atlas manifest: {0}")]
+    Read(#[from] std::io::Error),
+    #[error("failed to deserialize atlas manifest: {0}")]
+    Ron(#[from] ron::error::SpannedError),
+    #[error("failed to load texture for animation `{id}`: {source}")]
+    Texture {
+        id: SpriteAnimationId,
+        #[source]
+        source: LoadDirectError,
+    },
+    #[error("animation `{id}` strip is {width}x{height}, expected square {frame_size}px frames")]
+    InvalidStripSize {
+        id: SpriteAnimationId,
+        width: u32,
+        height: u32,
+        frame_size: u32,
+    },
+    #[error("animation `{id}` strip could not be converted to RGBA8")]
+    UnsupportedFormat { id: SpriteAnimationId },
+    #[error("failed to pack atlas: {0}")]
+    Pack(#[from] TextureAtlasBuilderError),
 }
 
 fn assemble_atlas(
-    strips: &[(&BlockAnimationDef, &Image)],
-) -> Result<BuiltBlockAtlas, BlockAtlasError> {
-    let prepared = strips
-        .iter()
-        .map(|(def, image)| {
-            let image = image
-                .convert(TextureFormat::Rgba8UnormSrgb)
-                .ok_or_else(|| BlockAtlasError::UnsupportedFormat { id: def.id.clone() })?;
+    strips: &[(AtlasAnimationDef, Image)],
+) -> Result<BuiltAtlas, AtlasLoaderError> {
+    let mut frames = Vec::new();
+    let mut animations = HashMap::with_capacity(strips.len());
 
-            let width = image.width();
-            let height = image.height();
+    for (def, strip) in strips {
+        let strip = strip
+            .convert(TextureFormat::Rgba8UnormSrgb)
+            .ok_or_else(|| AtlasLoaderError::UnsupportedFormat { id: def.id.clone() })?;
 
-            if width != BLOCK_FRAME_SIZE || height == 0 || height % BLOCK_FRAME_SIZE != 0 {
-                return Err(BlockAtlasError::InvalidStripSize {
-                    id: def.id.clone(),
-                    width,
-                    height,
-                    frame_size: BLOCK_FRAME_SIZE,
-                });
-            }
+        let width = strip.width();
+        let height = strip.height();
 
-            Ok((*def, image, height / BLOCK_FRAME_SIZE))
-        })
-        .collect::<Result<Vec<_>, BlockAtlasError>>()?;
+        let frame_size = width;
 
-    let total_frames: u32 = prepared.iter().map(|(_, _, frames)| *frames).sum();
-    let columns = ATLAS_COLUMNS.min(total_frames.max(1));
-    let rows = total_frames.div_ceil(columns).max(1);
-    let atlas_size = UVec2::new(
-        columns * BLOCK_FRAME_SIZE,
-        rows * BLOCK_FRAME_SIZE,
-    );
+        if width == 0 || height == 0 || height % frame_size != 0 {
+            return Err(AtlasLoaderError::InvalidStripSize {
+                id: def.id.clone(),
+                width,
+                height,
+                frame_size,
+            });
+        }
 
-    let mut atlas = Image::new_fill(
-        Extent3d {
-            width: atlas_size.x,
-            height: atlas_size.y,
-            depth_or_array_layers: 1,
-        },
-        TextureDimension::D2,
-        &[0, 0, 0, 0],
-        TextureFormat::Rgba8UnormSrgb,
-        RenderAssetUsages::default(),
-    );
-    atlas.sampler = ImageSampler::nearest();
+        let first_frame = frames.len();
 
-    let mut next_frame = 0;
-    let mut animations = HashMap::with_capacity(prepared.len());
-
-    for (def, strip, frame_count) in &prepared {
-        let first_frame = next_frame;
-
-        for frame in 0..*frame_count {
-            copy_frame(strip, frame, &mut atlas, atlas_size, columns, next_frame);
-            next_frame += 1;
+        for frame in 0..height / frame_size {
+            frames.push(extract_frame(&strip, frame, frame_size));
         }
 
         animations.insert(
             def.id.clone(),
-            BlockAnimation {
+            SpriteAnimation {
                 id: def.id.clone(),
                 fps: def.fps,
-                sprites: (first_frame as usize..next_frame as usize).collect(),
+                sprites: (first_frame..frames.len()).collect(),
             },
         );
     }
 
-    Ok(BuiltBlockAtlas {
-        image: atlas,
-        layout: TextureAtlasLayout::from_grid(
-            UVec2::splat(BLOCK_FRAME_SIZE),
-            columns,
-            rows,
-            None,
-            None,
-        ),
+    let mut builder = TextureAtlasBuilder::default();
+    builder
+        .format(TextureFormat::Rgba8UnormSrgb)
+        .padding(UVec2::ZERO);
+
+    for frame in &frames {
+        builder.add_texture(None, frame);
+    }
+
+    let (layout, _, mut image) = builder.build()?;
+    image.asset_usage = RenderAssetUsages::RENDER_WORLD;
+    image.sampler = ImageSampler::nearest();
+
+    Ok(BuiltAtlas {
+        image,
+        layout,
         animations,
     })
 }
 
-fn copy_frame(
-    strip: &Image,
-    frame: u32,
-    atlas: &mut Image,
-    atlas_size: UVec2,
-    columns: u32,
-    atlas_index: u32,
-) {
+fn extract_frame(strip: &Image, frame: u32, frame_size: u32) -> Image {
     const PIXEL_SIZE: usize = 4;
 
-    let frame_size = BLOCK_FRAME_SIZE as usize;
+    let frame_size = frame_size as usize;
     let strip_width = strip.width() as usize;
     let source_y = frame as usize * frame_size;
-    let target_x = (atlas_index % columns) as usize * frame_size;
-    let target_y = (atlas_index / columns) as usize * frame_size;
 
     let source = strip
         .data
         .as_ref()
         .expect("converted strip image has pixel data");
-    let target = atlas
-        .data
-        .as_mut()
-        .expect("block atlas image has pixel data");
+    let mut data = vec![0; frame_size * frame_size * PIXEL_SIZE];
 
     for row in 0..frame_size {
         let source_start = ((source_y + row) * strip_width) * PIXEL_SIZE;
         let source_end = source_start + frame_size * PIXEL_SIZE;
-        let target_start = ((target_y + row) * atlas_size.x as usize + target_x) * PIXEL_SIZE;
+        let target_start = row * frame_size * PIXEL_SIZE;
 
-        target[target_start..target_start + frame_size * PIXEL_SIZE]
+        data[target_start..target_start + frame_size * PIXEL_SIZE]
             .copy_from_slice(&source[source_start..source_end]);
     }
-}
 
-fn animate_block_sprites(
-    time: Res<Time>,
-    animations: Res<BlockAnimations>,
-    mut query: Query<(&mut BlockAnimationPlayer, &mut Sprite)>,
-) {
-    for (mut player, mut sprite) in &mut query {
-        let Some(animation) = animations.animations.get(&player.animation) else {
-            continue;
-        };
-
-        let frame_count = animation.sprites.len();
-        if frame_count == 0 || animation.fps <= 0.0 {
-            continue;
-        }
-
-        if player.frame >= frame_count {
-            player.frame = 0;
-        }
-
-        player.elapsed += time.delta_secs();
-        let frame_duration = 1.0 / animation.fps;
-
-        while player.elapsed >= frame_duration {
-            player.elapsed -= frame_duration;
-            player.frame = (player.frame + 1) % frame_count;
-        }
-
-        if let Some(atlas) = &mut sprite.texture_atlas {
-            atlas.index = animation.sprites[player.frame];
-        }
-    }
+    Image::new(
+        Extent3d {
+            width: frame_size as u32,
+            height: frame_size as u32,
+            depth_or_array_layers: 1,
+        },
+        TextureDimension::D2,
+        data,
+        TextureFormat::Rgba8UnormSrgb,
+        RenderAssetUsages::MAIN_WORLD,
+    )
 }
