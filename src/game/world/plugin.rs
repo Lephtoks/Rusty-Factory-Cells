@@ -1,13 +1,40 @@
-use crate::game::data::atlas::{BlockAnimationPlayer, BlockAnimations};
 use crate::game::world::cell::Cell;
 use bevy::prelude::*;
+use crate::game::data::atlas::BlockAtlas;
+use crate::game::world::blocks::AnimateSprite;
 
 pub struct WorldPlugin;
 pub struct WorldTestingPlugin;
 
 impl Plugin for WorldPlugin {
     fn build(&self, app: &mut App) {
-        // app.add_systems(Startup, );
+        app.add_systems(Update, animate_sprites.run_if(resource_exists::<BlockAtlas>));
+    }
+}
+fn animate_sprites(
+    block_animations: Res<BlockAtlas>,
+    time: Res<Time>,
+    mut animated_sprites: Query<(&mut Sprite, &mut AnimateSprite)>,
+) {
+    for (mut sprite, mut anim_sprite) in &mut animated_sprites {
+        let Some(anim) = block_animations.0.animation(&anim_sprite.id) else {
+            warn!("Unable to use animation '{}'!", anim_sprite.id);
+            continue;
+        };
+
+        let len = anim.sprites.len();
+        if len == 0 || anim.fps <= 0.0 {
+            continue;
+        }
+
+        let duration = len as f32 / anim.fps;
+        anim_sprite.time = (anim_sprite.time + time.delta_secs()) % duration;
+
+        let frame = ((anim_sprite.time * anim.fps) as usize).min(len - 1);
+
+        if let Some(atlas) = sprite.texture_atlas.as_mut() {
+            atlas.index = anim.sprites[frame];
+        }
     }
 }
 
@@ -31,7 +58,7 @@ fn create_cells(
 
 fn spawn_animation_preview(
     mut commands: Commands,
-    animations: Option<Res<BlockAnimations>>,
+    animations: Option<Res<BlockAtlas>>,
     mut spawned: Local<bool>,
 ) {
     if *spawned {
@@ -44,11 +71,11 @@ fn spawn_animation_preview(
 
     *spawned = true;
 
-    let mut ids: Vec<_> = animations.animations.keys().cloned().collect();
+    let mut ids: Vec<_> = animations.0.animations.keys().cloned().collect();
     ids.sort_by(|a, b| a.0.cmp(&b.0));
 
     for (i, id) in ids.iter().enumerate() {
-        let Some(sprite) = animations.sprite(id) else {
+        let Some(sprite) = animations.0.sprite(id) else {
             continue;
         };
 
@@ -57,7 +84,7 @@ fn spawn_animation_preview(
 
         commands.spawn((
             sprite,
-            BlockAnimationPlayer::new(id.clone()),
+            AnimateSprite::new(id.clone()),
             Transform::from_xyz(x, y, 10.0),
         ));
     }

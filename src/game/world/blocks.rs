@@ -43,3 +43,18 @@ pub enum BlockType {
     CellAnchor,
     Rock
 }
+
+#[derive(Component)]
+pub struct AnimateSprite {
+    pub id: SpriteAnimationId,
+    pub time: f32,
+}
+
+impl AnimateSprite {
+    pub fn new(id: SpriteAnimationId) -> Self {
+        AnimateSprite {
+            id,
+            time: 0.0,
+        }
+    }
+}
