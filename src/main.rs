@@ -2,6 +2,7 @@ pub mod game;
 
 use bevy::prelude::*;
 use crate::game::data::atlas::AtlasPlugin;
+use crate::game::data::blocks::BlocksPlugin;
 use crate::game::world::plugin::{WorldPlugin, WorldTestingPlugin};
 
 fn main() {
@@ -9,6 +10,7 @@ fn main() {
     app.add_plugins(DefaultPlugins.set(ImagePlugin::default_nearest()));
     app.add_systems(Startup, spawn_camera);
     app.add_plugins(AtlasPlugin);
+    app.add_plugins(BlocksPlugin);
     app.add_plugins(WorldPlugin);
     app.add_plugins(WorldTestingPlugin);
 
