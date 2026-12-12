@@ -1,0 +1,33 @@
+use bevy::prelude::*;
+
+use crate::game::data::atlas::{AtlasRegistry, BlockAtlas};
+use crate::game::data::blocks::BlockDefsHandle;
+
+pub struct GamePlugin;
+
+#[derive(States, Default, Clone, Debug, Eq, Hash, PartialEq)]
+pub enum LoadState {
+    #[default]
+    AssetLoad,
+    GameLoad,
+}
+
+impl Plugin for GamePlugin {
+    fn build(&self, app: &mut App) {
+        app.init_state::<LoadState>()
+            .add_systems(Update, finish_asset_load.run_if(in_state(LoadState::AssetLoad)));
+    }
+}
+
+fn finish_asset_load(
+    asset_server: Res<AssetServer>,
+    atlases: Res<AtlasRegistry>,
+    blocks: Res<BlockDefsHandle>,
+    block_atlas: Option<Res<BlockAtlas>>,
+
+    mut next_state: ResMut<NextState<LoadState>>,
+) {
+    if atlases.is_loaded(&asset_server) && blocks.is_loaded(&asset_server) && resource_exists::<BlockAtlas>(block_atlas) {
+        next_state.set(LoadState::GameLoad);
+    }
+}

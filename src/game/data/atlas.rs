@@ -15,7 +15,16 @@ use crate::game::world::blocks::SpriteAnimationId;
 pub const BLOCKS_ATLAS_PATH: &str = "";
 
 #[derive(Resource)]
-struct AtlasRegistry(HashMap<Handle<AnimatedSpriteAtlas>, fn(&mut Commands, Handle<AnimatedSpriteAtlas>)>);
+pub(crate) struct AtlasRegistry(HashMap<Handle<AnimatedSpriteAtlas>, fn(&mut Commands, Handle<AnimatedSpriteAtlas>)>);
+impl AtlasRegistry {
+    pub(crate) fn is_loaded(&self, asset_server: &AssetServer) -> bool {
+        !self.0.is_empty()
+            && self
+                .0
+                .keys()
+                .all(|handle| asset_server.is_loaded_with_dependencies(handle))
+    }
+}
 pub struct AtlasPlugin;
 impl AtlasPlugin {
     fn new() -> Self {

@@ -10,7 +10,7 @@ const BLOCKS_PATH: &str = "data/blocks.ron";
 
 #[derive(Asset, TypePath, Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(transparent)]
-struct BlockDefs(pub Vec<BlockDef>);
+pub(crate) struct BlockDefs(pub Vec<BlockDef>);
 
 #[derive(Resource, Debug, Default)]
 pub struct BlockCatalog(HashMap<BlockType, BlockDef>);
@@ -36,7 +36,12 @@ impl From<Vec<BlockDef>> for BlockCatalog {
 }
 
 #[derive(Resource)]
-struct BlockDefsHandle(Handle<BlockDefs>);
+pub(crate) struct BlockDefsHandle(Handle<BlockDefs>);
+impl BlockDefsHandle {
+    pub(crate) fn is_loaded(&self, asset_server: &AssetServer) -> bool {
+        asset_server.is_loaded_with_dependencies(&self.0)
+    }
+}
 
 pub struct BlocksPlugin;
 

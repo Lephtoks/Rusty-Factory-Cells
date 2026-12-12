@@ -1,6 +1,7 @@
 use crate::game::world::cell::Cell;
 use bevy::prelude::*;
 use crate::game::data::atlas::{AnimatedSpriteAtlas, BlockAtlas};
+use crate::game::game_plugin::LoadState;
 use crate::game::world::blocks::AnimateSprite;
 
 pub struct WorldPlugin;
@@ -8,7 +9,8 @@ pub struct WorldTestingPlugin;
 
 impl Plugin for WorldPlugin {
     fn build(&self, app: &mut App) {
-        app.add_systems(Update, animate_sprites.run_if(resource_exists::<BlockAtlas>));
+        app.add_systems(Update, animate_sprites
+            .run_if(in_state(LoadState::GameLoad)));
     }
 }
 fn animate_sprites(
@@ -44,8 +46,8 @@ fn animate_sprites(
 
 impl Plugin for WorldTestingPlugin {
     fn build(&self, app: &mut App) {
-        app.add_systems(Startup, create_cells)
-            .add_systems(Update, spawn_animation_preview);
+        app.add_systems(OnEnter(LoadState::GameLoad), create_cells)
+            .add_systems(Update, spawn_animation_preview.run_if(in_state(LoadState::GameLoad)));
     }
 }
 fn create_cells(
