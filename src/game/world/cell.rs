@@ -34,7 +34,7 @@ fn spawn_block_entity_system(
     animations: Res<BlockAtlas>,
     defs: Res<BlockCatalog>,
     atlases: Res<Assets<AnimatedSpriteAtlas>>,
-
+    chunks: Query<&TilemapChunk>,
 ) {
     let Some(def) = defs.get(block_type) else {
         error!("Trying to spawn undefined block");
@@ -54,10 +54,19 @@ fn spawn_block_entity_system(
         warn!("Tried to spawn block with unknown animation!");
         return;
     };
+
+    let Ok(chunk) = chunks.get(cell_entity) else {
+        warn!("Tried to spawn block on an entity without a tilemap chunk!");
+        return;
+    };
+    let tile = UVec2::new(pos.x as u32, pos.y as u32);
+    let mut transform = chunk.calculate_tile_transform(tile);
+    transform.translation.z = 1.;
+
     commands.entity(cell_entity).with_child((
         sprite,
         AnimateSprite::new(anim_id.clone()),
-        Transform::from_xyz(pos.x as f32, pos.y as f32, 1.),
+        transform,
     ));
 }
 pub enum TileBlock {
@@ -87,8 +96,8 @@ impl Cell {
     }
 
     fn generate_tilemap_data(size: u32) -> TilemapChunkTileData {
-        TilemapChunkTileData(
-            (0..size).flat_map(|y| (0..size).map(move |x| (x, y)))
+        let data = (0..size)
+            .flat_map(|y| (0..size).map(move |x| (x, y)))
             .map(|(x, y)| {
                 let mut tile = TileData::from_tileset_index(0);
 
@@ -100,6 +109,9 @@ impl Cell {
 
                 Some(tile)
             })
-            .collect())
+            .collect();
+
+        // Generate rows top-down (Y-down) and let Bevy flip them to its Y-up storage.
+        TilemapChunkTileData::from_y_down_tiles(UVec2::splat(size), data)
     }
 }
