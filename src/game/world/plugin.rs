@@ -1,11 +1,12 @@
+use bevy::ecs::error::info;
 use crate::game::world::cell::Cell;
 use bevy::prelude::*;
 use crate::game::data::atlas::{AnimatedSpriteAtlas, BlockAtlas};
 use crate::game::game_plugin::LoadState;
+use crate::game::data::blocks::{BlockCatalog};
 use crate::game::world::blocks::AnimateSprite;
 
 pub struct WorldPlugin;
-pub struct WorldTestingPlugin;
 
 impl Plugin for WorldPlugin {
     fn build(&self, app: &mut App) {
@@ -43,7 +44,7 @@ fn animate_sprites(
         }
     }
 }
-
+pub struct WorldTestingPlugin;
 impl Plugin for WorldTestingPlugin {
     fn build(&self, app: &mut App) {
         app.add_systems(OnEnter(LoadState::GameLoad), create_cells)
@@ -56,6 +57,7 @@ fn create_cells(
 ) {
     let tilemap = Cell::generate_tilemap(asset_server, 8);
     commands.spawn((
+        Cell::new(),
         tilemap.0,
         tilemap.1,
         Transform::from_translation(Vec3::new(0.0, 0.0, 0.0)),
@@ -64,40 +66,18 @@ fn create_cells(
 
 fn spawn_animation_preview(
     mut commands: Commands,
-    animations: Option<Res<BlockAtlas>>,
-    atlases: Res<Assets<AnimatedSpriteAtlas>>,
+    defs: Res<BlockCatalog>,
+    mut cells: Query<(Entity, &mut Cell)>,
     mut spawned: Local<bool>,
 ) {
     if *spawned {
         return;
     }
 
-    let Some(animations) = animations else {
-        return;
-    };
-
-    let Some(animations) = atlases.get(&animations.0) else {
-        return;
-    };
-
-    *spawned = true;
-
-    let mut ids: Vec<_> = animations.animations.keys().cloned().collect();
-    ids.sort_by(|a, b| a.0.cmp(&b.0));
-
-    for (i, id) in ids.iter().enumerate() {
-        let Some(sprite) = animations.sprite(id) else {
-            continue;
-        };
-
-        let x = -120.0 + (i % 5) as f32 * 48.0;
-        let y = 160.0 - (i / 5) as f32 * 48.0;
-
-        commands.spawn((
-            sprite,
-            AnimateSprite::new(id.clone()),
-            Transform::from_xyz(x, y, 10.0),
-        ));
+    for (cell_entity, mut cell) in cells.iter_mut() {
+        for (i, (typ, _def)) in defs.iter().enumerate() {
+            *spawned = true;
+            cell.spawn_block_entity(commands.entity(cell_entity), IVec2::new((i % 5) as i32, (i / 5) as i32), *typ);
+        }
     }
 }
-

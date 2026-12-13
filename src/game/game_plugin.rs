@@ -1,7 +1,7 @@
 use bevy::prelude::*;
 
 use crate::game::data::atlas::{AtlasRegistry, BlockAtlas};
-use crate::game::data::blocks::BlockDefsHandle;
+use crate::game::data::blocks::{BlockCatalog, BlockDefsHandle};
 
 pub struct GamePlugin;
 
@@ -24,10 +24,11 @@ fn finish_asset_load(
     atlases: Res<AtlasRegistry>,
     blocks: Res<BlockDefsHandle>,
     block_atlas: Option<Res<BlockAtlas>>,
+    block_catalog: Option<Res<BlockCatalog>>,
 
     mut next_state: ResMut<NextState<LoadState>>,
 ) {
-    if atlases.is_loaded(&asset_server) && blocks.is_loaded(&asset_server) && resource_exists::<BlockAtlas>(block_atlas) {
+    if atlases.is_loaded(&asset_server) && blocks.is_loaded(&asset_server) && resource_exists::<BlockAtlas>(block_atlas) && resource_exists::<BlockCatalog>(block_catalog) {
         next_state.set(LoadState::GameLoad);
     }
 }

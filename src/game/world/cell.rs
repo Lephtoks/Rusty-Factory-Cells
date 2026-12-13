@@ -2,7 +2,9 @@ use std::collections::HashMap;
 use bevy::image::{ImageArrayLayout, ImageLoaderSettings};
 use bevy::prelude::*;
 use bevy::sprite_render::{TileData, TilemapChunk, TilemapChunkTileData};
-use crate::game::world::blocks::StaticBlock;
+use crate::game::data::atlas::{AnimatedSpriteAtlas, BlockAtlas};
+use crate::game::data::blocks::BlockCatalog;
+use crate::game::world::blocks::{AnimateSprite, BlockType, StaticBlock};
 
 #[derive(Component)]
 pub struct Cell {
@@ -21,6 +23,42 @@ impl Cell {
     pub fn remove_block(&mut self, pos: IVec2) {
         self.blocks.remove(&pos);
     }
+    pub fn spawn_block_entity(&mut self, mut commands: EntityCommands, pos: IVec2, typ: BlockType) {
+        let entity = commands.id();
+        commands.commands().run_system_cached_with(spawn_block_entity_system, (pos, typ, entity));
+    }
+}
+fn spawn_block_entity_system(
+    In((pos, block_type, cell_entity)): In<(IVec2, BlockType, Entity)>,
+    mut commands: Commands,
+    animations: Res<BlockAtlas>,
+    defs: Res<BlockCatalog>,
+    atlases: Res<Assets<AnimatedSpriteAtlas>>,
+
+) {
+    let Some(def) = defs.get(block_type) else {
+        error!("Trying to spawn undefined block");
+        return;
+    };
+
+    let Some(animations) = atlases.get(&animations.0) else {
+        error!("Unable to get animations for animated sprite atlas");
+        return;
+    };
+    
+    let Some(anim_id) = def.animations.get(0) else {
+        warn!("Tried to spawn block without animation!");
+        return;
+    };
+    let Some(sprite) = animations.sprite(anim_id) else {
+        warn!("Tried to spawn block with unknown animation!");
+        return;
+    };
+    commands.entity(cell_entity).with_child((
+        sprite,
+        AnimateSprite::new(anim_id.clone()),
+        Transform::from_xyz(pos.x as f32, pos.y as f32, 1.),
+    ));
 }
 pub enum TileBlock {
     Entity(Entity),
