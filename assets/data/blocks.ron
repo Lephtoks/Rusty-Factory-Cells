@@ -2,7 +2,7 @@
     (
         block_type: Drill,
         health: 120.0,
-        animations: ["drill_idle", "drill_work"],
+        animations: ["drill_idle"],
     ),
     (
         block_type: Furnace,
@@ -12,12 +12,12 @@
     (
         block_type: Turret,
         health: 150.0,
-        animations: ["turret_idle", "turret_shoot"],
+        animations: ["turret_idle"],
     ),
     (
         block_type: Conveyor,
         health: 80.0,
-        animations: ["conveyor_idle", "conveyor_run"],
+        animations: ["conveyor_right"],
     ),
     (
         block_type: CellAnchor,

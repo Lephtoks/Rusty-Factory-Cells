@@ -1,47 +1,197 @@
 [
     (
         id: "drill_idle",
-        texture: "textures/blocks/drill_idle.png",
-        fps: 4.0,
-    ),
-    (
-        id: "drill_work",
-        texture: "textures/blocks/drill_work.png",
-        fps: 10.0,
+        texture: "textures/blocks/drill/drill_idle.png",
+        fps: 9.0,
     ),
     (
         id: "furnace_idle",
-        texture: "textures/blocks/furnace_idle.png",
+        texture: "textures/blocks/furnace/furnace_idle.png",
         fps: 3.0,
     ),
     (
         id: "furnace_work",
-        texture: "textures/blocks/furnace_work.png",
+        texture: "textures/blocks/furnace/furnace_work.png",
         fps: 8.0,
     ),
     (
         id: "turret_idle",
-        texture: "textures/blocks/turret_idle.png",
-        fps: 4.0,
+        texture: "textures/blocks/turret/turret_idle.png",
+        fps: 0.0,
     ),
     (
-        id: "turret_shoot",
-        texture: "textures/blocks/turret_shoot.png",
-        fps: 12.0,
+        id: "conveyor_right",
+        texture: "textures/blocks/conveyor/conveyor_right.png",
+        fps: 10.0,
     ),
     (
-        id: "conveyor_idle",
-        texture: "textures/blocks/conveyor_idle.png",
-        fps: 4.0,
+        id: "conveyor_up_closed",
+        texture: "textures/blocks/conveyor/conveyor_up_closed.png",
+        fps: 10.0,
     ),
     (
-        id: "conveyor_run",
-        texture: "textures/blocks/conveyor_run.png",
+        id: "conveyor_up_opened",
+        texture: "textures/blocks/conveyor/conveyor_up_opened.png",
+        fps: 10.0,
+    ),
+    (
+        id: "conveyor_down_closed",
+        texture: "textures/blocks/conveyor/conveyor_down_closed.png",
+        fps: 10.0,
+    ),
+    (
+        id: "conveyor_turn_up_ccw",
+        texture: "textures/blocks/conveyor/conveyor_turn_up_ccw.png",
+        fps: 10.0,
+    ),
+    (
+        id: "conveyor_turn_up_cw",
+        texture: "textures/blocks/conveyor/conveyor_turn_up_cw.png",
+        fps: 10.0,
+    ),
+    (
+        id: "conveyor_turn_up_combine",
+        texture: "textures/blocks/conveyor/conveyor_turn_up_combine.png",
+        fps: 10.0,
+    ),
+    (
+        id: "conveyor_turn_up_side_combine",
+        texture: "textures/blocks/conveyor/conveyor_turn_up_side_combine.png",
+        fps: 10.0,
+    ),
+    (
+        id: "conveyor_turn_up_back_ccw",
+        texture: "textures/blocks/conveyor/conveyor_turn_up_back_ccw.png",
+        fps: 10.0,
+    ),
+    (
+        id: "conveyor_turn_up_back_cw",
+        texture: "textures/blocks/conveyor/conveyor_turn_up_back_cw.png",
+        fps: 10.0,
+    ),
+    (
+        id: "conveyor_turn_down_ccw_closed",
+        texture: "textures/blocks/conveyor/conveyor_turn_down_ccw_closed.png",
+        fps: 10.0,
+    ),
+    (
+        id: "conveyor_turn_down_ccw_opened",
+        texture: "textures/blocks/conveyor/conveyor_turn_down_ccw_opened.png",
+        fps: 10.0,
+    ),
+    (
+        id: "conveyor_turn_down_cw_closed",
+        texture: "textures/blocks/conveyor/conveyor_turn_down_cw_closed.png",
+        fps: 10.0,
+    ),
+    (
+        id: "conveyor_turn_down_cw_opened",
+        texture: "textures/blocks/conveyor/conveyor_turn_down_cw_opened.png",
+        fps: 10.0,
+    ),
+    (
+        id: "conveyor_turn_down_combine_closed",
+        texture: "textures/blocks/conveyor/conveyor_turn_down_combine_closed.png",
+        fps: 10.0,
+    ),
+    (
+        id: "conveyor_turn_down_combine_opened",
+        texture: "textures/blocks/conveyor/conveyor_turn_down_combine_opened.png",
+        fps: 10.0,
+    ),
+    (
+        id: "conveyor_turn_down_side_combine_closed",
+        texture: "textures/blocks/conveyor/conveyor_turn_down_side_combine_closed.png",
+        fps: 10.0,
+    ),
+    (
+        id: "conveyor_turn_down_side_combine_opened",
+        texture: "textures/blocks/conveyor/conveyor_turn_down_side_combine_opened.png",
+        fps: 10.0,
+    ),
+    (
+        id: "conveyor_turn_down_back_ccw_closed",
+        texture: "textures/blocks/conveyor/conveyor_turn_down_back_ccw_closed.png",
+        fps: 10.0,
+    ),
+    (
+        id: "conveyor_turn_down_back_ccw_opened",
+        texture: "textures/blocks/conveyor/conveyor_turn_down_back_ccw_opened.png",
+        fps: 10.0,
+    ),
+    (
+        id: "conveyor_turn_down_back_cw_closed",
+        texture: "textures/blocks/conveyor/conveyor_turn_down_back_cw_closed.png",
+        fps: 10.0,
+    ),
+    (
+        id: "conveyor_turn_down_back_cw_opened",
+        texture: "textures/blocks/conveyor/conveyor_turn_down_back_cw_opened.png",
+        fps: 10.0,
+    ),
+    (
+        id: "conveyor_turn_left_ccw",
+        texture: "textures/blocks/conveyor/conveyor_turn_left_ccw.png",
+        fps: 10.0,
+    ),
+    (
+        id: "conveyor_turn_left_cw",
+        texture: "textures/blocks/conveyor/conveyor_turn_left_cw.png",
+        fps: 10.0,
+    ),
+    (
+        id: "conveyor_turn_left_combine",
+        texture: "textures/blocks/conveyor/conveyor_turn_left_combine.png",
+        fps: 10.0,
+    ),
+    (
+        id: "conveyor_turn_left_side_combine",
+        texture: "textures/blocks/conveyor/conveyor_turn_left_side_combine.png",
+        fps: 10.0,
+    ),
+    (
+        id: "conveyor_turn_left_back_ccw",
+        texture: "textures/blocks/conveyor/conveyor_turn_left_back_ccw.png",
+        fps: 10.0,
+    ),
+    (
+        id: "conveyor_turn_left_back_cw",
+        texture: "textures/blocks/conveyor/conveyor_turn_left_back_cw.png",
+        fps: 10.0,
+    ),
+    (
+        id: "conveyor_turn_right_ccw",
+        texture: "textures/blocks/conveyor/conveyor_turn_right_ccw.png",
+        fps: 10.0,
+    ),
+    (
+        id: "conveyor_turn_right_cw",
+        texture: "textures/blocks/conveyor/conveyor_turn_right_cw.png",
+        fps: 10.0,
+    ),
+    (
+        id: "conveyor_turn_right_combine",
+        texture: "textures/blocks/conveyor/conveyor_turn_right_combine.png",
+        fps: 10.0,
+    ),
+    (
+        id: "conveyor_turn_right_side_combine",
+        texture: "textures/blocks/conveyor/conveyor_turn_right_side_combine.png",
+        fps: 10.0,
+    ),
+    (
+        id: "conveyor_turn_right_back_ccw",
+        texture: "textures/blocks/conveyor/conveyor_turn_right_back_ccw.png",
+        fps: 10.0,
+    ),
+    (
+        id: "conveyor_turn_right_back_cw",
+        texture: "textures/blocks/conveyor/conveyor_turn_right_back_cw.png",
         fps: 10.0,
     ),
     (
         id: "cell_anchor_idle",
-        texture: "textures/blocks/cell_anchor_idle.png",
+        texture: "textures/blocks/cell_anchor/cell_anchor_idle.png",
         fps: 2.0,
     ),
 ]
