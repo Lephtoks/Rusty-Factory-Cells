@@ -65,13 +65,15 @@ impl AnimatedSpriteAtlas {
 
     pub fn sprite_at(&self, animation: &SpriteAnimation, frame: usize) -> Sprite {
         let index = animation.sprites.get(frame).copied().unwrap_or(0);
-        Sprite::from_atlas_image(
+        let mut sprite = Sprite::from_atlas_image(
             self.image.clone(),
             TextureAtlas {
                 layout: self.layout.clone(),
                 index,
             },
-        )
+        );
+        sprite.custom_size = Some(Vec2::new(32., 32.));
+        sprite
     }
 }
 
