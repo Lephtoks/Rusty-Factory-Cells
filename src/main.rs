@@ -15,7 +15,8 @@ fn main() {
     app.add_plugins(BlocksPlugin);
     app.add_plugins(WorldPlugin);
     app.add_plugins(WorldTestingPlugin);
-
+    app.add_plugins(CameraMovementPlugin);
+    
     app.run();
 }
 
