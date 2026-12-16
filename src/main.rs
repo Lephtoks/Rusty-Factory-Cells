@@ -4,6 +4,7 @@ use bevy::prelude::*;
 use crate::game::data::atlas::AtlasPlugin;
 use crate::game::data::blocks::BlocksPlugin;
 use crate::game::game_plugin::GamePlugin;
+use crate::game::world::camera::{CameraMovementPlugin, MainCamera};
 use crate::game::world::plugin::{WorldPlugin, WorldTestingPlugin};
 
 fn main() {
@@ -21,5 +22,5 @@ fn main() {
 }
 
 fn spawn_camera(mut commands: Commands) {
-    commands.spawn(Camera2d);
+    commands.spawn((Camera2d, MainCamera));
 }
