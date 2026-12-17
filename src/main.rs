@@ -3,6 +3,7 @@ pub mod game;
 use bevy::prelude::*;
 use crate::game::data::atlas::AtlasPlugin;
 use crate::game::data::blocks::BlocksPlugin;
+use crate::game::data::settings::SettingsPlugin;
 use crate::game::game_plugin::GamePlugin;
 use crate::game::world::camera::{CameraMovementPlugin, MainCamera};
 use crate::game::world::plugin::{WorldPlugin, WorldTestingPlugin};
@@ -17,6 +18,7 @@ fn main() {
     app.add_plugins(WorldPlugin);
     app.add_plugins(WorldTestingPlugin);
     app.add_plugins(CameraMovementPlugin);
+    app.add_plugins(SettingsPlugin);
     
     app.run();
 }
