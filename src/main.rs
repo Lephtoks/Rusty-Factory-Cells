@@ -19,6 +19,7 @@ fn main() {
     app.add_plugins(WorldTestingPlugin);
     app.add_plugins(CameraMovementPlugin);
     app.add_plugins(SettingsPlugin);
+    app.add_plugins(MeshPickingPlugin);
     
     app.run();
 }

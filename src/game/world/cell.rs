@@ -1,10 +1,12 @@
 use std::collections::HashMap;
+use bevy::ecs::error::info;
 use bevy::image::{ImageArrayLayout, ImageLoaderSettings};
 use bevy::prelude::*;
 use bevy::sprite_render::{TileData, TilemapChunk, TilemapChunkTileData};
 use crate::game::data::atlas::{AnimatedSpriteAtlas, BlockAtlas};
 use crate::game::data::blocks::BlockCatalog;
 use crate::game::world::blocks::{AnimateSprite, BlockType, StaticBlock};
+use crate::game::world::camera::MainCamera;
 
 #[derive(Component)]
 pub struct Cell {
@@ -113,5 +115,29 @@ impl Cell {
 
         // Generate rows top-down (Y-down) and let Bevy flip them to its Y-up storage.
         TilemapChunkTileData::from_y_down_tiles(UVec2::splat(size), data)
+    }
+
+    pub fn on_click_start(
+        event: On<PointerPress>,
+        mut cells: Query<(&TilemapChunk, &mut Cell, &GlobalTransform)>,
+        camera: Single<(&Camera, &GlobalTransform), With<MainCamera>>,
+        mut commands: Commands,
+    ) {
+        info!("OKKKK");
+        let (tilemap, mut cell, g_trans) = cells.get_mut(event.entity).unwrap();
+
+        let Ok(world_pos) = camera.0.viewport_to_world_2d(camera.1, event.pointer.position) else {
+            error!("Couldn't get camera projection");
+            return;
+        };
+        info!("OKKKK2");
+
+        let local_pos = g_trans.affine().transform_point3(world_pos.extend(0.));
+        let tile_pos = IVec2::new(
+            (local_pos.x / tilemap.tile_display_size.x as f32 + tilemap.chunk_size.x as f32 / 2.).floor() as i32,
+            (local_pos.y / tilemap.tile_display_size.y as f32 + tilemap.chunk_size.y as f32 / 2.).floor() as i32,
+        );
+
+        cell.spawn_block_entity(commands.entity(event.entity), tile_pos, BlockType::Drill)
     }
 }

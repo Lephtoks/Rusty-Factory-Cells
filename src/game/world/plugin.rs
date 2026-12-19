@@ -61,7 +61,7 @@ fn create_cells(
         tilemap.0,
         tilemap.1,
         Transform::from_translation(Vec3::new(0.0, 0.0, 0.0)),
-    ));
+    )).observe(Cell::on_click_start);
 }
 
 fn spawn_animation_preview(
