@@ -9,6 +9,9 @@ use crate::game::data::atlas::{AnimatedSpriteAtlas, BlockAtlas};
 use crate::game::data::blocks::BlockCatalog;
 use crate::game::world::blocks::{AnimateSprite, BlockType, StaticBlock};
 use crate::game::world::camera::MainCamera;
+use crate::game::world::grid::{TileArea, TileGrid};
+use crate::game::world::outline::RectOutline;
+use crate::game::world::selection::CellSelection;
 
 #[derive(Component)]
 pub struct Cell {
@@ -27,8 +30,15 @@ impl Cell {
     pub fn is_tile_occupied(&self, pos: IVec2) -> bool {
         self.blocks.contains_key(&pos)
     }
-    pub fn remove_block(&mut self, pos: IVec2) {
-        self.blocks.remove(&pos);
+    pub fn remove_block(&mut self, commands: &mut Commands, pos: IVec2) {
+        if let Some(block) = self.blocks.remove(&pos) {
+            match block {
+                TileBlock::Entity(entity) => {
+                    commands.entity(entity).despawn();
+                }
+                TileBlock::Static(_) => {}
+            }
+        }
     }
     pub fn spawn_block_entity(&mut self, mut commands: EntityCommands, pos: IVec2, typ: BlockType) {
         if self.is_tile_occupied(pos) { return }
@@ -131,6 +141,10 @@ impl Cell {
         camera: Single<(&Camera, &GlobalTransform), With<MainCamera>>,
         mut commands: Commands,
     ) {
+        if event.button != PointerButton::Primary {
+            return;
+        }
+
         let (tilemap, mut cell, g_trans) = cells.get_mut(event.entity).unwrap();
 
         let Ok(world_pos) = camera.0.viewport_to_world_2d(camera.1, event.pointer.position) else {
@@ -138,12 +152,69 @@ impl Cell {
             return;
         };
 
-        let local_pos = g_trans.affine().transform_point3(world_pos.extend(0.));
-        let tile_pos = IVec2::new(
-            (local_pos.x / tilemap.tile_display_size.x as f32 + tilemap.chunk_size.x as f32 / 2.).floor() as i32,
-            (local_pos.y / tilemap.tile_display_size.y as f32 + tilemap.chunk_size.y as f32 / 2.).floor() as i32,
-        );
+        let grid = TileGrid::new(tilemap, g_trans);
+        let tile_pos = grid.world_to_tile(world_pos);
 
         cell.spawn_block_entity(commands.entity(event.entity), tile_pos, BlockType::Drill)
+    }
+
+    pub fn on_drag_start(
+        event: On<PointerDragStart>,
+        camera: Single<(&Camera, &GlobalTransform), With<MainCamera>>,
+        mut selection: ResMut<CellSelection>,
+        mut commands: Commands,
+    ) {
+        if event.button != PointerButton::Secondary {
+            return;
+        }
+
+        let Ok(world_pos) = camera.0.viewport_to_world_2d(camera.1, event.pointer.position) else {
+            error!("Couldn't get camera projection");
+            return;
+        };
+
+        selection.begin_drag(&mut commands, world_pos);
+    }
+
+    pub fn on_drag(
+        event: On<PointerDrag>,
+        cells: Query<(&TilemapChunk, &GlobalTransform)>,
+        camera: Single<(&Camera, &GlobalTransform), With<MainCamera>>,
+        mut selection: ResMut<CellSelection>,
+        mut commands: Commands,
+        mut zones: Query<(&mut Sprite, &mut Transform, &mut RectOutline)>,
+    ) {
+        if event.button != PointerButton::Secondary {
+            return;
+        }
+        let Some(start_world) = selection.drag_start_world() else {
+            return;
+        };
+        let Ok((tilemap, cell_transform)) = cells.get(event.entity) else {
+            return;
+        };
+        let Ok(pointer_world) = camera.0.viewport_to_world_2d(camera.1, event.pointer.position) else {
+            error!("Couldn't get camera projection");
+            return;
+        };
+
+        let grid = TileGrid::new(tilemap, cell_transform);
+        let start_tile = grid.world_to_tile(start_world);
+        let current_tile = grid.world_to_tile(pointer_world);
+
+        let local_rect = grid.tile_rect(TileArea::between(start_tile, current_tile));
+        selection.show_zone(&mut commands, event.entity, &mut zones, local_rect);
+    }
+
+    pub fn on_drag_end(
+        event: On<PointerDragEnd>,
+        mut selection: ResMut<CellSelection>,
+        mut commands: Commands,
+    ) {
+        if event.button != PointerButton::Secondary {
+            return;
+        }
+
+        selection.clear(&mut commands);
     }
 }

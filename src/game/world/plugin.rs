@@ -5,13 +5,17 @@ use crate::game::data::atlas::{AnimatedSpriteAtlas, BlockAtlas};
 use crate::game::game_plugin::LoadState;
 use crate::game::data::blocks::{BlockCatalog};
 use crate::game::world::blocks::AnimateSprite;
+use crate::game::world::outline::RectOutlinePlugin;
+use crate::game::world::selection::CellSelection;
 
 pub struct WorldPlugin;
 
 impl Plugin for WorldPlugin {
     fn build(&self, app: &mut App) {
-        app.add_systems(Update, animate_sprites
-            .run_if(in_state(LoadState::GameLoad)));
+        app.init_resource::<CellSelection>()
+            .add_plugins(RectOutlinePlugin)
+            .add_systems(Update, animate_sprites
+                .run_if(in_state(LoadState::GameLoad)));
     }
 }
 fn animate_sprites(
@@ -61,7 +65,10 @@ fn create_cells(
         tilemap.0,
         tilemap.1,
         Transform::from_translation(Vec3::new(0.0, 0.0, 0.0)),
-    )).observe(Cell::on_click_start);
+    )).observe(Cell::on_click_start)
+        .observe(Cell::on_drag_start)
+        .observe(Cell::on_drag)
+        .observe(Cell::on_drag_end);
 }
 
 fn spawn_animation_preview(
