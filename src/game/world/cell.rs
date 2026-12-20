@@ -1,5 +1,7 @@
 use std::collections::HashMap;
 use bevy::ecs::error::info;
+use bevy::ecs::relationship;
+use bevy::ecs::relationship::RelationshipAccessorInitializer::Relationship;
 use bevy::image::{ImageArrayLayout, ImageLoaderSettings};
 use bevy::prelude::*;
 use bevy::sprite_render::{TileData, TilemapChunk, TilemapChunkTileData};
@@ -22,10 +24,14 @@ impl Cell {
     pub fn add_block(&mut self, pos: IVec2, block: TileBlock) {
         self.blocks.insert(pos, block);
     }
+    pub fn is_tile_occupied(&self, pos: IVec2) -> bool {
+        self.blocks.contains_key(&pos)
+    }
     pub fn remove_block(&mut self, pos: IVec2) {
         self.blocks.remove(&pos);
     }
     pub fn spawn_block_entity(&mut self, mut commands: EntityCommands, pos: IVec2, typ: BlockType) {
+        if self.is_tile_occupied(pos) { return }
         let entity = commands.id();
         commands.commands().run_system_cached_with(spawn_block_entity_system, (pos, typ, entity));
     }
@@ -36,7 +42,7 @@ fn spawn_block_entity_system(
     animations: Res<BlockAtlas>,
     defs: Res<BlockCatalog>,
     atlases: Res<Assets<AnimatedSpriteAtlas>>,
-    chunks: Query<&TilemapChunk>,
+    mut chunks: Query<(&TilemapChunk, &mut Cell)>,
 ) {
     let Some(def) = defs.get(block_type) else {
         error!("Trying to spawn undefined block");
@@ -57,7 +63,7 @@ fn spawn_block_entity_system(
         return;
     };
 
-    let Ok(chunk) = chunks.get(cell_entity) else {
+    let Ok((chunk, mut cell)) = chunks.get_mut(cell_entity) else {
         warn!("Tried to spawn block on an entity without a tilemap chunk!");
         return;
     };
@@ -65,11 +71,13 @@ fn spawn_block_entity_system(
     let mut transform = chunk.calculate_tile_transform(tile);
     transform.translation.z = 1.;
 
-    commands.entity(cell_entity).with_child((
+    let child = commands.spawn((
         sprite,
         AnimateSprite::new(anim_id.clone()),
         transform,
-    ));
+    )).id();
+    commands.entity(cell_entity).add_child(child);
+    cell.add_block(pos, TileBlock::Entity(child));
 }
 pub enum TileBlock {
     Entity(Entity),
@@ -123,14 +131,12 @@ impl Cell {
         camera: Single<(&Camera, &GlobalTransform), With<MainCamera>>,
         mut commands: Commands,
     ) {
-        info!("OKKKK");
         let (tilemap, mut cell, g_trans) = cells.get_mut(event.entity).unwrap();
 
         let Ok(world_pos) = camera.0.viewport_to_world_2d(camera.1, event.pointer.position) else {
             error!("Couldn't get camera projection");
             return;
         };
-        info!("OKKKK2");
 
         let local_pos = g_trans.affine().transform_point3(world_pos.extend(0.));
         let tile_pos = IVec2::new(
