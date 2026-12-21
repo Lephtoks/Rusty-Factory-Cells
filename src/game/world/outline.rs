@@ -1,5 +1,3 @@
-//! Reusable rectangular outlines for 2D entities.
-
 use bevy::prelude::*;
 
 const OUTLINE_EDGE_Z: f32 = 0.1;
@@ -12,25 +10,10 @@ impl Plugin for RectOutlinePlugin {
     }
 }
 
-/// Rectangular outline drawn around an entity's local origin using four thin sprites.
-///
-/// Add this component to any entity with a `Transform`. The plugin automatically
-/// creates the edge sprites as children and keeps them in sync when `size`,
-/// `color`, or `thickness` changes.
-///
-/// ```ignore
-/// commands.spawn((
-///     RectOutline::new(Vec2::new(96.0, 64.0), Color::srgb(1.0, 0.0, 0.0), 2.0),
-///     Transform::default(),
-/// ));
-/// ```
 #[derive(Component, Clone, Copy, Debug)]
 pub struct RectOutline {
-    /// Full width and height of the outlined rectangle in local units.
     pub size: Vec2,
-    /// Outline color.
     pub color: Color,
-    /// Outline thickness in local units.
     pub thickness: f32,
 }
 
@@ -55,7 +38,6 @@ enum RectOutlineEdge {
 impl RectOutlineEdge {
     const ALL: [Self; 4] = [Self::Top, Self::Bottom, Self::Left, Self::Right];
 
-    /// Returns the edge sprite size and its local translation for the given outline.
     fn layout(self, outline: &RectOutline) -> (Vec2, Vec2) {
         let size = outline.size.max(Vec2::ZERO);
         let thickness = outline.thickness.max(0.0).min(size.x).min(size.y);

@@ -11,7 +11,7 @@ use crate::game::world::blocks::{AnimateSprite, BlockType, StaticBlock};
 use crate::game::world::camera::MainCamera;
 use crate::game::world::grid::{TileArea, TileGrid};
 use crate::game::world::outline::RectOutline;
-use crate::game::world::selection::CellSelection;
+use crate::game::world::selection::{CellSelection, RED_SELECTION};
 
 #[derive(Component)]
 pub struct Cell {
@@ -203,7 +203,7 @@ impl Cell {
         let current_tile = grid.world_to_tile(pointer_world);
 
         let local_rect = grid.tile_rect(TileArea::between(start_tile, current_tile));
-        selection.show_zone(&mut commands, event.entity, &mut zones, local_rect);
+        selection.show_zone(&mut commands, event.entity, &mut zones, local_rect, RED_SELECTION);
     }
 
     pub fn on_drag_end(
