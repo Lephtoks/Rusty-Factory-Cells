@@ -210,11 +210,26 @@ impl Cell {
         event: On<PointerDragEnd>,
         mut selection: ResMut<CellSelection>,
         mut commands: Commands,
+        mut cells: Query<(&TilemapChunk, &GlobalTransform, &mut Cell)>,
+        camera: Single<(&Camera, &GlobalTransform), With<MainCamera>>,
     ) {
         if event.button != PointerButton::Secondary {
             return;
         }
 
+        if let Ok(pointer_world) = camera.0.viewport_to_world_2d(camera.1, event.pointer.position) {
+            if let Some(start_world) = selection.drag_start_world() && let Ok((tilemap, transform, mut cell)) = cells.get_mut(event.entity) {
+                let grid = TileGrid::new(tilemap, transform);
+                let start_tile = grid.world_to_tile(start_world);
+                let current_tile = grid.world_to_tile(pointer_world);
+                for pos in TileArea::between(start_tile, current_tile).iter() {
+                    cell.remove_block(&mut commands, pos);
+                }
+            }
+        } else {
+            error!("Couldn't get camera projection");
+        };
+        
         selection.clear(&mut commands);
     }
 }

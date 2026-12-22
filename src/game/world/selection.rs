@@ -47,6 +47,9 @@ impl CellSelection {
             zone.despawn(commands);
         }
     }
+    pub fn get_entity(&self) -> Option<Entity> {
+        self.zone.map(|a| a.0)
+    }
 }
 
 #[derive(Clone, Copy, Debug)]

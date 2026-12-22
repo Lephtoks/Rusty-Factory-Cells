@@ -17,6 +17,53 @@ impl TileArea {
             max: a.max(b),
         }
     }
+    pub fn iter(self) -> TileAreaIter {
+        TileAreaIter {
+            min: self.min,
+            max: self.max,
+            current: self.min,
+            finished: self.min.x > self.max.x || self.min.y > self.max.y,
+        }
+    }
+}
+
+impl IntoIterator for TileArea {
+    type Item = IVec2;
+    type IntoIter = TileAreaIter;
+
+    fn into_iter(self) -> Self::IntoIter {
+        self.iter()
+    }
+}
+
+#[derive(Clone, Debug)]
+pub struct TileAreaIter {
+    min: IVec2,
+    max: IVec2,
+    current: IVec2,
+    finished: bool,
+}
+
+impl Iterator for TileAreaIter {
+    type Item = IVec2;
+
+    fn next(&mut self) -> Option<IVec2> {
+        if self.finished {
+            return None;
+        }
+
+        let pos = self.current;
+        if self.current.x < self.max.x {
+            self.current.x += 1;
+        } else if self.current.y < self.max.y {
+            self.current.x = self.min.x;
+            self.current.y += 1;
+        } else {
+            self.finished = true;
+        }
+
+        Some(pos)
+    }
 }
 
 /// Converts between world, cell-local, and tile coordinates for a single cell.
