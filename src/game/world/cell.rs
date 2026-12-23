@@ -7,7 +7,7 @@ use bevy::prelude::*;
 use bevy::sprite_render::{TileData, TilemapChunk, TilemapChunkTileData};
 use crate::game::data::atlas::{AnimatedSpriteAtlas, BlockAtlas};
 use crate::game::data::blocks::BlockCatalog;
-use crate::game::world::blocks::{AnimateSprite, BlockType, StaticBlock};
+use crate::game::world::blocks::{AnimateSprite, BlockState, BlockType, StaticBlock};
 use crate::game::world::camera::MainCamera;
 use crate::game::world::grid::{TileArea, TileGrid};
 use crate::game::world::outline::RectOutline;
@@ -84,6 +84,7 @@ fn spawn_block_entity_system(
     let child = commands.spawn((
         sprite,
         AnimateSprite::new(anim_id.clone()),
+        BlockState::WORKING,
         transform,
     )).id();
     commands.entity(cell_entity).add_child(child);
@@ -229,7 +230,7 @@ impl Cell {
         } else {
             error!("Couldn't get camera projection");
         };
-        
+
         selection.clear(&mut commands);
     }
 }

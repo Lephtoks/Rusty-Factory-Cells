@@ -2,7 +2,8 @@ use bevy::prelude::*;
 use serde::{Deserialize, Serialize};
 
 pub struct StaticBlock {
-    def: &'static BlockDef
+    def: &'static BlockDef,
+    state: BlockState
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -10,6 +11,12 @@ pub struct BlockDef {
     pub block_type: BlockType,
     pub health: f32,
     pub animations: Vec<SpriteAnimationId>,
+}
+
+#[derive(Component)]
+pub enum BlockState {
+    GHOST,
+    WORKING,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]

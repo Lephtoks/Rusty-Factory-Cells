@@ -1,10 +1,11 @@
 use bevy::ecs::error::info;
+use bevy::log::tracing_subscriber::filter::combinator::And;
 use crate::game::world::cell::Cell;
 use bevy::prelude::*;
 use crate::game::data::atlas::{AnimatedSpriteAtlas, BlockAtlas};
 use crate::game::game_plugin::LoadState;
 use crate::game::data::blocks::{BlockCatalog};
-use crate::game::world::blocks::AnimateSprite;
+use crate::game::world::blocks::{AnimateSprite, BlockState};
 use crate::game::world::outline::RectOutlinePlugin;
 use crate::game::world::selection::CellSelection;
 
@@ -15,7 +16,22 @@ impl Plugin for WorldPlugin {
         app.init_resource::<CellSelection>()
             .add_plugins(RectOutlinePlugin)
             .add_systems(Update, animate_sprites
-                .run_if(in_state(LoadState::GameLoad)));
+                .run_if(in_state(LoadState::GameLoad)))
+            .add_systems(Update, process_block_state);
+    }
+}
+fn process_block_state(
+    blocks: Query<(&mut Sprite, &BlockState), Changed<BlockState>>,
+) {
+    for (mut sprite, state) in blocks {
+        match state {
+            BlockState::GHOST => {
+                sprite.color = Color::srgba(1., 1., 1., 0.8)
+            }
+            BlockState::WORKING => {
+                sprite.color = Color::srgba(1., 1., 1., 1.)
+            }
+        }
     }
 }
 fn animate_sprites(
