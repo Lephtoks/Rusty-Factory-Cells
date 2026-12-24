@@ -19,6 +19,9 @@ pub enum BlockState {
     WORKING,
 }
 
+#[derive(Component)]
+pub struct WrongBlockMarker;
+
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(transparent)]
 pub struct SpriteAnimationId(pub String);

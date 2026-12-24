@@ -1,11 +1,12 @@
 use bevy::ecs::error::info;
 use bevy::log::tracing_subscriber::filter::combinator::And;
+use bevy::math::ops::sin;
 use crate::game::world::cell::Cell;
 use bevy::prelude::*;
 use crate::game::data::atlas::{AnimatedSpriteAtlas, BlockAtlas};
 use crate::game::game_plugin::LoadState;
 use crate::game::data::blocks::{BlockCatalog};
-use crate::game::world::blocks::{AnimateSprite, BlockState};
+use crate::game::world::blocks::{AnimateSprite, BlockState, WrongBlockMarker};
 use crate::game::world::outline::RectOutlinePlugin;
 use crate::game::world::selection::CellSelection;
 
@@ -17,7 +18,7 @@ impl Plugin for WorldPlugin {
             .add_plugins(RectOutlinePlugin)
             .add_systems(Update, animate_sprites
                 .run_if(in_state(LoadState::GameLoad)))
-            .add_systems(Update, process_block_state);
+            .add_systems(Update, (process_block_state, animate_wrong_block, reset_state_of_wrong_block));
     }
 }
 fn process_block_state(
@@ -26,10 +27,37 @@ fn process_block_state(
     for (mut sprite, state) in blocks {
         match state {
             BlockState::GHOST => {
-                sprite.color = Color::srgba(1., 1., 1., 0.8)
+                sprite.color.set_alpha(0.8);
             }
             BlockState::WORKING => {
-                sprite.color = Color::srgba(1., 1., 1., 1.)
+                sprite.color.set_alpha(1.);
+            }
+        }
+    }
+}
+fn animate_wrong_block(
+    blocks: Query<(&mut Sprite), With<WrongBlockMarker>>,
+    time: Res<Time>,
+) {
+    let sin = sin(time.elapsed_secs_wrapped()*4.) * 0.15 + 0.45;
+    for mut sprite in blocks {
+        let alpha = sprite.color.alpha();
+        sprite.color = Color::srgba(1., 1. - sin, 1.-sin, alpha);
+    }
+}
+fn reset_state_of_wrong_block(
+    mut blocks: Query<(&mut Sprite, &BlockState), With<WrongBlockMarker>>,
+    mut removed: RemovedComponents<WrongBlockMarker>,
+) {
+    for removed in removed.read() {
+        if let Ok((mut sprite, state)) = blocks.get_mut(removed) {
+            match state {
+                BlockState::GHOST => {
+                    sprite.color.set_alpha(0.8);
+                }
+                BlockState::WORKING => {
+                    sprite.color.set_alpha(1.);
+                }
             }
         }
     }

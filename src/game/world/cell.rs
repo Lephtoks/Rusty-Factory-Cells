@@ -7,7 +7,7 @@ use bevy::prelude::*;
 use bevy::sprite_render::{TileData, TilemapChunk, TilemapChunkTileData};
 use crate::game::data::atlas::{AnimatedSpriteAtlas, BlockAtlas};
 use crate::game::data::blocks::BlockCatalog;
-use crate::game::world::blocks::{AnimateSprite, BlockState, BlockType, StaticBlock};
+use crate::game::world::blocks::{AnimateSprite, BlockState, BlockType, StaticBlock, WrongBlockMarker};
 use crate::game::world::camera::MainCamera;
 use crate::game::world::grid::{TileArea, TileGrid};
 use crate::game::world::outline::RectOutline;
