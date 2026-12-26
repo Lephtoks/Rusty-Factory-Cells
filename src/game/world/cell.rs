@@ -1,4 +1,5 @@
 use std::collections::HashMap;
+use bevy::ecs::entity_disabling::Disabled;
 use bevy::ecs::error::info;
 use bevy::ecs::relationship;
 use bevy::ecs::relationship::RelationshipAccessorInitializer::Relationship;
@@ -89,6 +90,41 @@ fn spawn_block_entity_system(
     )).id();
     commands.entity(cell_entity).add_child(child);
     cell.add_block(pos, TileBlock::Entity(child));
+}
+pub fn create_block_entity(
+    commands: &mut Commands,
+    block_type: BlockType,
+) -> Entity {
+    let mut entity = commands.spawn((
+        Disabled,
+        Visibility::Hidden
+    ));
+    entity.queue(move |mut e_world: EntityWorldMut| {
+        let Some(def) = e_world.resource::<BlockCatalog>().get(block_type) else {
+            error!("Trying to spawn undefined block");
+            return;
+        };
+
+        let Some(animations) = e_world.resource::<Assets<AnimatedSpriteAtlas>>().get(&e_world.resource::<BlockAtlas>().0) else {
+            error!("Unable to get animations for animated sprite atlas");
+            return;
+        };
+
+        let Some(anim_id) = def.animations.get(0) else {
+            warn!("Tried to spawn block without animation!");
+            return;
+        };
+        let Some(sprite) = animations.sprite(anim_id) else {
+            warn!("Tried to spawn block with unknown animation!");
+            return;
+        };
+        e_world.insert((
+            sprite,
+            AnimateSprite::new(anim_id.clone()),
+            BlockState::GHOST
+        ));
+    });
+    entity.id()
 }
 pub enum TileBlock {
     Entity(Entity),
