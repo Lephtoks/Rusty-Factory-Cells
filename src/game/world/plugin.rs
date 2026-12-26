@@ -1,13 +1,14 @@
 use bevy::ecs::error::info;
 use bevy::log::tracing_subscriber::filter::combinator::And;
 use bevy::math::ops::sin;
-use crate::game::world::cell::Cell;
+use crate::game::world::cell::{create_block_entity, Cell, TileBlock};
 use bevy::prelude::*;
 use crate::game::data::atlas::{AnimatedSpriteAtlas, BlockAtlas};
 use crate::game::game_plugin::LoadState;
 use crate::game::data::blocks::{BlockCatalog};
-use crate::game::world::blocks::{AnimateSprite, BlockState, WrongBlockMarker};
+use crate::game::world::blocks::{AnimateSprite, BlockState, BlockType, WrongBlockMarker};
 use crate::game::world::outline::RectOutlinePlugin;
+use crate::game::world::representer::{Representer, RepresenterStore};
 use crate::game::world::selection::CellSelection;
 
 pub struct WorldPlugin;
@@ -15,11 +16,19 @@ pub struct WorldPlugin;
 impl Plugin for WorldPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<CellSelection>()
+            .init_resource::<RepresenterStore>()
+            .add_systems(OnEnter(LoadState::GameLoad), init_representer)
             .add_plugins(RectOutlinePlugin)
             .add_systems(Update, animate_sprites
                 .run_if(in_state(LoadState::GameLoad)))
             .add_systems(Update, (process_block_state, animate_wrong_block, reset_state_of_wrong_block));
     }
+}
+fn init_representer(
+    mut commands: Commands,
+    mut store: ResMut<RepresenterStore>,
+) {
+    store.set(Representer::one(TileBlock::Entity(create_block_entity(&mut commands, BlockType::Drill))));
 }
 fn process_block_state(
     blocks: Query<(&mut Sprite, &BlockState), Changed<BlockState>>,
@@ -112,7 +121,8 @@ fn create_cells(
     )).observe(Cell::on_click_start)
         .observe(Cell::on_drag_start)
         .observe(Cell::on_drag)
-        .observe(Cell::on_drag_end);
+        .observe(Cell::on_drag_end)
+        .observe(Cell::on_hover);
 }
 
 fn spawn_animation_preview(

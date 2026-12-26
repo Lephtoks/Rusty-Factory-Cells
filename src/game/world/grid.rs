@@ -77,6 +77,11 @@ impl<'a> TileGrid<'a> {
         Self { tilemap, transform }
     }
 
+    pub fn is_tile_exist(tilemap: &TilemapChunk, pos: IVec2) -> bool {
+        let bounds = tilemap.chunk_size.as_ivec2();
+        pos.x >= 0 && pos.y >= 0 && pos.x < bounds.x && pos.y < bounds.y
+    }
+    
     /// Converts a world-space point into a tile coordinate, clamped to the cell bounds.
     pub fn world_to_tile(&self, world_pos: Vec2) -> IVec2 {
         let local_pos = self.transform.affine().inverse().transform_point3(world_pos.extend(0.));

@@ -12,6 +12,7 @@ use crate::game::world::blocks::{AnimateSprite, BlockState, BlockType, StaticBlo
 use crate::game::world::camera::MainCamera;
 use crate::game::world::grid::{TileArea, TileGrid};
 use crate::game::world::outline::RectOutline;
+use crate::game::world::representer::RepresenterStore;
 use crate::game::world::selection::{CellSelection, RED_SELECTION};
 
 #[derive(Component)]
@@ -95,10 +96,9 @@ pub fn create_block_entity(
     commands: &mut Commands,
     block_type: BlockType,
 ) -> Entity {
-    let mut entity = commands.spawn((
-        Disabled,
+    let mut entity = commands.spawn(
         Visibility::Hidden
-    ));
+    );
     entity.queue(move |mut e_world: EntityWorldMut| {
         let Some(def) = e_world.resource::<BlockCatalog>().get(block_type) else {
             error!("Trying to spawn undefined block");
@@ -268,5 +268,27 @@ impl Cell {
         };
 
         selection.clear(&mut commands);
+    }
+    pub fn on_hover(
+        event: On<PointerMove>,
+        store: Res<RepresenterStore>,
+        chunks: Query<(&TilemapChunk, &GlobalTransform)>,
+        camera: Single<(&Camera, &GlobalTransform), With<MainCamera>>,
+        mut commands: Commands,
+    ) {
+        let cell_entity = event.entity;
+
+        let Ok((chunk, global_transform)) = chunks.get(cell_entity) else {
+            error!("Cell entity has no TilemapChunk");
+            return;
+        };
+        let Ok(pointer_world) = camera.0.viewport_to_world_2d(camera.1, event.pointer.position) else {
+            error!("Couldn't get camera projection");
+            return;
+        };
+
+
+        let grid = TileGrid::new(chunk, global_transform);
+        store.place(&mut commands, chunk, cell_entity, grid.world_to_tile(pointer_world));
     }
 }
