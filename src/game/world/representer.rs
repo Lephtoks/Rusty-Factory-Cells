@@ -4,7 +4,8 @@ use bevy::log::{error, info};
 use bevy::math::IVec2;
 use bevy::prelude::{ChildOf, Commands, Entity, EntityWorldMut, GlobalTransform, Resource, Visibility, World};
 use bevy::sprite_render::TilemapChunk;
-use crate::game::world::cell::TileBlock;
+use crate::game::world::blocks::WrongBlockMarker;
+use crate::game::world::cell::{Cell, TileBlock};
 use crate::game::world::grid::TileGrid;
 
 #[derive(Default)]
@@ -36,6 +37,7 @@ impl Representer {
         &self,
         commands: &mut Commands,
         chunk: &TilemapChunk,
+        cell: &Cell,
         cell_entity: Entity,
         pos: IVec2,
     ) {
@@ -49,6 +51,11 @@ impl Representer {
                 TileBlock::Entity(entity) => {
                     commands.entity(*entity).insert((transform, Visibility::Inherited));
                     commands.entity(cell_entity).add_child(*entity);
+                    if cell.is_tile_occupied(target) {
+                        commands.entity(*entity).insert(WrongBlockMarker);
+                    } else {
+                        commands.entity(*entity).remove::<WrongBlockMarker>();
+                    }
                 }
                 TileBlock::Static(_) => todo!(),
             }
@@ -70,12 +77,13 @@ impl RepresenterStore {
         &self,
         commands: &mut Commands,
         chunk: &TilemapChunk,
+        cell: &Cell,
         cell_entity: Entity,
         pos: IVec2,
     ) {
         match self {
             RepresenterStore::One(representer) => {
-                representer.place(commands, chunk, cell_entity, pos);
+                representer.place(commands, chunk, cell, cell_entity, pos);
             }
             RepresenterStore::Many(representers) => {
             }

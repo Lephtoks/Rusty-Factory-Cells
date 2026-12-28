@@ -272,13 +272,13 @@ impl Cell {
     pub fn on_hover(
         event: On<PointerMove>,
         store: Res<RepresenterStore>,
-        chunks: Query<(&TilemapChunk, &GlobalTransform)>,
+        chunks: Query<(&TilemapChunk, &GlobalTransform, &Cell)>,
         camera: Single<(&Camera, &GlobalTransform), With<MainCamera>>,
         mut commands: Commands,
     ) {
         let cell_entity = event.entity;
 
-        let Ok((chunk, global_transform)) = chunks.get(cell_entity) else {
+        let Ok((chunk, global_transform, cell)) = chunks.get(cell_entity) else {
             error!("Cell entity has no TilemapChunk");
             return;
         };
@@ -289,6 +289,6 @@ impl Cell {
 
 
         let grid = TileGrid::new(chunk, global_transform);
-        store.place(&mut commands, chunk, cell_entity, grid.world_to_tile(pointer_world));
+        store.place(&mut commands, chunk, cell, cell_entity, grid.world_to_tile(pointer_world));
     }
 }

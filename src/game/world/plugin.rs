@@ -55,17 +55,17 @@ fn animate_wrong_block(
     }
 }
 fn reset_state_of_wrong_block(
-    mut blocks: Query<(&mut Sprite, &BlockState), With<WrongBlockMarker>>,
+    mut blocks: Query<(&mut Sprite, &BlockState)>,
     mut removed: RemovedComponents<WrongBlockMarker>,
 ) {
     for removed in removed.read() {
         if let Ok((mut sprite, state)) = blocks.get_mut(removed) {
             match state {
                 BlockState::GHOST => {
-                    sprite.color.set_alpha(0.8);
+                    sprite.color = Color::srgba(1., 1., 1., 0.8);
                 }
                 BlockState::WORKING => {
-                    sprite.color.set_alpha(1.);
+                    sprite.color = Color::srgba(1., 1., 1., 1.);
                 }
             }
         }
