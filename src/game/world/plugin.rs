@@ -1,7 +1,7 @@
 use bevy::ecs::error::info;
 use bevy::log::tracing_subscriber::filter::combinator::And;
 use bevy::math::ops::sin;
-use crate::game::world::cell::{create_block_entity, Cell, TileBlock};
+use crate::game::world::cell::{create_block_entity, Cell, TileBlock, DragStartPos};
 use bevy::prelude::*;
 use crate::game::data::atlas::{AnimatedSpriteAtlas, BlockAtlas};
 use crate::game::game_plugin::LoadState;
@@ -17,6 +17,7 @@ impl Plugin for WorldPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<CellSelection>()
             .init_resource::<RepresenterStore>()
+            .init_resource::<DragStartPos>()
             .add_systems(OnEnter(LoadState::GameLoad), init_representer)
             .add_plugins(RectOutlinePlugin)
             .add_systems(Update, animate_sprites
@@ -29,12 +30,7 @@ fn init_representer(
     mut store: ResMut<RepresenterStore>,
 ) {
     let mut representer = Representer::one(TileBlock::Entity(create_block_entity(&mut commands, BlockType::Drill)));
-    representer.insert(
-        IVec2::new(1, 2),
-        TileBlock::Entity(create_block_entity(&mut commands, BlockType::Drill)),
-    );
     store.set(representer);
-    store.extend(3, &mut commands);
 }
 fn process_block_state(
     blocks: Query<(&mut Sprite, &BlockState), Changed<BlockState>>,

@@ -12,20 +12,10 @@ const SELECTION_Z: f32 = 2.0;
 
 #[derive(Resource, Default)]
 pub struct CellSelection {
-    drag_start_world: Option<Vec2>,
     zone: Option<SelectionZone>,
 }
 
 impl CellSelection {
-    pub fn drag_start_world(&self) -> Option<Vec2> {
-        self.drag_start_world
-    }
-
-    pub fn begin_drag(&mut self, commands: &mut Commands, world_pos: Vec2) {
-        self.clear(commands);
-        self.drag_start_world = Some(world_pos);
-    }
-
     pub fn show_zone(
         &mut self,
         commands: &mut Commands,
@@ -41,8 +31,7 @@ impl CellSelection {
         self.zone = Some(SelectionZone::spawn(commands, parent, local_rect, settings));
     }
 
-    pub fn clear(&mut self, commands: &mut Commands) {
-        self.drag_start_world = None;
+    pub fn delete_zone(&mut self, commands: &mut Commands) {
         if let Some(zone) = self.zone.take() {
             zone.despawn(commands);
         }

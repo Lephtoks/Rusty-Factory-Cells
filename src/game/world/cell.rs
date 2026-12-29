@@ -5,6 +5,7 @@ use bevy::ecs::relationship;
 use bevy::ecs::relationship::RelationshipAccessorInitializer::Relationship;
 use bevy::image::{ImageArrayLayout, ImageLoaderSettings};
 use bevy::prelude::*;
+use bevy::reflect::array::Array;
 use bevy::sprite_render::{TileData, TilemapChunk, TilemapChunkTileData};
 use crate::game::data::atlas::{AnimatedSpriteAtlas, BlockAtlas};
 use crate::game::data::blocks::BlockCatalog;
@@ -200,18 +201,19 @@ impl Cell {
         event: On<PointerDragStart>,
         camera: Single<(&Camera, &GlobalTransform), With<MainCamera>>,
         mut selection: ResMut<CellSelection>,
+        mut drag_start_pos: ResMut<DragStartPos>,
         mut commands: Commands,
     ) {
-        if event.button != PointerButton::Secondary {
-            return;
-        }
-
         let Ok(world_pos) = camera.0.viewport_to_world_2d(camera.1, event.pointer.position) else {
             error!("Couldn't get camera projection");
             return;
         };
+        *drag_start_pos.get_mut(event.button) = Some(world_pos);
+        selection.delete_zone(&mut commands);
 
-        selection.begin_drag(&mut commands, world_pos);
+        // if event.button != PointerButton::Secondary {
+        //     return;
+        // }
     }
 
     pub fn on_drag(
@@ -220,12 +222,13 @@ impl Cell {
         camera: Single<(&Camera, &GlobalTransform), With<MainCamera>>,
         mut selection: ResMut<CellSelection>,
         mut commands: Commands,
+        mut drag_start_pos: Res<DragStartPos>,
         mut zones: Query<(&mut Sprite, &mut Transform, &mut RectOutline)>,
     ) {
         if event.button != PointerButton::Secondary {
             return;
         }
-        let Some(start_world) = selection.drag_start_world() else {
+        let Some(start_world) = drag_start_pos.get(event.button) else {
             return;
         };
         let Ok((tilemap, cell_transform)) = cells.get(event.entity) else {
@@ -237,7 +240,7 @@ impl Cell {
         };
 
         let grid = TileGrid::new(tilemap, cell_transform);
-        let start_tile = grid.world_to_tile(start_world);
+        let start_tile = grid.world_to_tile(*start_world);
         let current_tile = grid.world_to_tile(pointer_world);
 
         let local_rect = grid.tile_rect(TileArea::between(start_tile, current_tile));
@@ -249,16 +252,18 @@ impl Cell {
         mut selection: ResMut<CellSelection>,
         mut commands: Commands,
         mut cells: Query<(&TilemapChunk, &GlobalTransform, &mut Cell)>,
+        mut drag_start_pos: ResMut<DragStartPos>,
         camera: Single<(&Camera, &GlobalTransform), With<MainCamera>>,
     ) {
         if event.button != PointerButton::Secondary {
+            *drag_start_pos.get_mut(event.button) = None;
             return;
         }
 
         if let Ok(pointer_world) = camera.0.viewport_to_world_2d(camera.1, event.pointer.position) {
-            if let Some(start_world) = selection.drag_start_world() && let Ok((tilemap, transform, mut cell)) = cells.get_mut(event.entity) {
+            if let Some(start_world) = drag_start_pos.get(event.button) && let Ok((tilemap, transform, mut cell)) = cells.get_mut(event.entity) {
                 let grid = TileGrid::new(tilemap, transform);
-                let start_tile = grid.world_to_tile(start_world);
+                let start_tile = grid.world_to_tile(*start_world);
                 let current_tile = grid.world_to_tile(pointer_world);
                 for pos in TileArea::between(start_tile, current_tile).iter() {
                     cell.remove_block(&mut commands, pos);
@@ -268,12 +273,15 @@ impl Cell {
             error!("Couldn't get camera projection");
         };
 
-        selection.clear(&mut commands);
+        selection.delete_zone(&mut commands);
+        *drag_start_pos.get_mut(event.button) = None;
+
     }
     pub fn on_hover(
         event: On<PointerMove>,
         store: Res<RepresenterStore>,
         chunks: Query<(&TilemapChunk, &GlobalTransform, &Cell)>,
+        mut drag_start_pos: Res<DragStartPos>,
         camera: Single<(&Camera, &GlobalTransform), With<MainCamera>>,
         mut commands: Commands,
     ) {
@@ -289,7 +297,21 @@ impl Cell {
         };
 
         // TODO: delta -> direction
+        if drag_start_pos.get(PointerButton::Primary).is_some() { return; }
         let grid = TileGrid::new(chunk, global_transform);
         store.place(&mut commands, chunk, cell, cell_entity, grid.world_to_tile(pointer_world), Direction::RIGHT);
+    }
+}
+
+#[derive(Resource, Default)]
+pub struct DragStartPos {
+    drag_start_world: [Option<Vec2>; 3],
+}
+impl DragStartPos {
+    pub fn get_mut(&mut self, button: PointerButton) -> &mut Option<Vec2> {
+        &mut self.drag_start_world[button as usize]
+    }
+    pub fn get(&self, button: PointerButton) -> &Option<Vec2> {
+        &self.drag_start_world[button as usize]
     }
 }
