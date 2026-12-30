@@ -30,6 +30,8 @@ fn init_representer(
     mut store: ResMut<RepresenterStore>,
 ) {
     let mut representer = Representer::one(TileBlock::Entity(create_block_entity(&mut commands, BlockType::Drill)));
+    representer.insert(IVec2::ONE, TileBlock::Entity(create_block_entity(&mut commands, BlockType::CellAnchor)));
+    representer.insert(-IVec2::ONE, TileBlock::Entity(create_block_entity(&mut commands, BlockType::CellAnchor)));
     store.set(representer);
 }
 fn process_block_state(

@@ -1,4 +1,4 @@
-use bevy::math::IVec2;
+use bevy::math::{IVec2, Vec2};
 use bevy::prelude::Entity;
 
 #[derive(Clone, Copy)]

@@ -13,12 +13,16 @@ use crate::game::world::grid::TileGrid;
 
 #[derive(Default)]
 pub struct Representer {
-    map: HashMap<IVec2, TileBlock>
+    map: HashMap<IVec2, TileBlock>,
+    min: IVec2,
+    max: IVec2,
 }
 impl Representer {
     pub fn new() -> Self {
         Self {
-            map: HashMap::new()
+            map: HashMap::new(),
+            min: IVec2::ZERO,
+            max: IVec2::ZERO,
         }
     }
     pub fn one(block: TileBlock) -> Self {
@@ -28,29 +32,39 @@ impl Representer {
     }
     pub fn insert(&mut self, pos: IVec2, block: TileBlock) {
         self.map.insert(pos, block);
+        self.min = self.min.min(pos);
+        self.max = self.max.max(pos);
     }
     pub fn remove(&mut self, pos: IVec2) -> Option<TileBlock> {
-        self.map.remove(&pos)
+        let removed = self.map.remove(&pos)?;
+        if self.map.is_empty() {
+            self.min = IVec2::MAX;
+            self.max = IVec2::MIN;
+        } else if pos.x == self.min.x || pos.x == self.max.x || pos.y == self.min.y || pos.y == self.max.y {
+            let (min, max) = self.map.keys().fold((IVec2::MAX, IVec2::MIN), |(min, max), &pos| {
+                (min.min(pos), max.max(pos))
+            });
+            self.min = min;
+            self.max = max;
+        }
+        Some(removed)
     }
     pub fn get(&self, pos: IVec2) -> Option<&TileBlock> {
         self.map.get(&pos)
     }
+    pub fn min(&self) -> IVec2 {
+        self.min
+    }
+    pub fn max(&self) -> IVec2 {
+        self.max
+    }
     pub fn size(&self, dir: Direction) -> i32 {
-        let mut min = i32::MAX;
-        let mut max = i32::MIN;
-
-        for pos in self.map.keys() {
-            let projection = match dir {
-                Direction::UP | Direction::DOWN => pos.y,
-                Direction::RIGHT | Direction::LEFT => pos.x,
-            };
-            min = min.min(projection);
-            max = max.max(projection);
+        if self.map.is_empty() {
+            return 0;
         }
-
-        if self.map.is_empty() { 0 }
-        else {
-            max - min + 1
+        match dir {
+            Direction::UP | Direction::DOWN => self.max.y - self.min.y + 1,
+            Direction::RIGHT | Direction::LEFT => self.max.x - self.min.x + 1,
         }
     }
 
@@ -72,7 +86,11 @@ impl Representer {
             };
             map.insert(pos, clone);
         }
-        Self { map }
+        Self {
+            map,
+            min: self.min,
+            max: self.max,
+        }
     }
 
     pub fn despawn(&self, commands: &mut Commands) {
@@ -123,6 +141,12 @@ impl Default for RepresenterStore {
     }
 }
 impl RepresenterStore {
+    pub fn first(&self) -> &Representer {
+        match self { 
+            RepresenterStore::One(rep) => &rep,
+            RepresenterStore::Many(v) => &v[0],
+        }
+    }
     pub fn place(
         &self,
         commands: &mut Commands,

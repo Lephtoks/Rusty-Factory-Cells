@@ -218,33 +218,57 @@ impl Cell {
 
     pub fn on_drag(
         event: On<PointerDrag>,
-        cells: Query<(&TilemapChunk, &GlobalTransform)>,
+        cells: Query<(&TilemapChunk, &GlobalTransform, &Cell)>,
         camera: Single<(&Camera, &GlobalTransform), With<MainCamera>>,
         mut selection: ResMut<CellSelection>,
         mut commands: Commands,
         mut drag_start_pos: Res<DragStartPos>,
         mut zones: Query<(&mut Sprite, &mut Transform, &mut RectOutline)>,
+        mut store: ResMut<RepresenterStore>,
     ) {
-        if event.button != PointerButton::Secondary {
-            return;
-        }
+        if event.button == PointerButton::Middle { return; }
         let Some(start_world) = drag_start_pos.get(event.button) else {
             return;
         };
-        let Ok((tilemap, cell_transform)) = cells.get(event.entity) else {
+        let Ok((tilemap, cell_transform, cell)) = cells.get(event.entity) else {
             return;
         };
         let Ok(pointer_world) = camera.0.viewport_to_world_2d(camera.1, event.pointer.position) else {
             error!("Couldn't get camera projection");
             return;
         };
+        match event.button {
+            PointerButton::Primary => {
+                let grid = TileGrid::new(tilemap, cell_transform);
+                let start_tile = grid.world_to_tile(*start_world);
+                let current_tile = grid.world_to_tile(pointer_world);
+                let direction = Direction::from_vec(current_tile - start_tile);
+                let anchor = match direction {
+                    Direction::RIGHT | Direction::UP => store.first().min(),
+                    Direction::LEFT | Direction::DOWN => store.first().max(),
+                } + start_tile;
+                let delta = current_tile - anchor;
+                let dir_vec: IVec2 = direction.into();
+                let projection_len = delta.dot(dir_vec).max(0);
+                let rep_size = store.first().size(direction);
+                let needed = if rep_size > 0 {
+                    (((projection_len) / rep_size) + 1).max(1) as usize
+                } else {
+                    1
+                };
+                store.extend(needed, &mut commands);
+                store.place(&mut commands, tilemap, cell, event.entity, start_tile, direction);
+            }
+            PointerButton::Secondary => {
+                let grid = TileGrid::new(tilemap, cell_transform);
+                let start_tile = grid.world_to_tile(*start_world);
+                let current_tile = grid.world_to_tile(pointer_world);
 
-        let grid = TileGrid::new(tilemap, cell_transform);
-        let start_tile = grid.world_to_tile(*start_world);
-        let current_tile = grid.world_to_tile(pointer_world);
-
-        let local_rect = grid.tile_rect(TileArea::between(start_tile, current_tile));
-        selection.show_zone(&mut commands, event.entity, &mut zones, local_rect, RED_SELECTION);
+                let local_rect = grid.tile_rect(TileArea::between(start_tile, current_tile));
+                selection.show_zone(&mut commands, event.entity, &mut zones, local_rect, RED_SELECTION);
+            }
+            _ => { unreachable!() }
+        }
     }
 
     pub fn on_drag_end(
