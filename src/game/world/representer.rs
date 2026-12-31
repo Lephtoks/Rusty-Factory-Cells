@@ -1,10 +1,12 @@
 use std::collections::HashMap;
 use std::mem;
 use std::ops::Mul;
+use bevy::color::Color;
 use bevy::ecs::entity_disabling::Disabled;
 use bevy::log::{error, info};
 use bevy::math::IVec2;
 use bevy::prelude::{ChildOf, Commands, Entity, EntityWorldMut, GlobalTransform, Resource, Visibility, World};
+use bevy::sprite::Sprite;
 use bevy::sprite_render::TilemapChunk;
 use crate::game::data::direction::Direction;
 use crate::game::world::blocks::WrongBlockMarker;
@@ -79,6 +81,12 @@ impl Representer {
                             builder.deny::<WrongBlockMarker>();
                         })
                         .insert(Visibility::Hidden)
+                        .queue(|mut entity: EntityWorldMut| {
+                            let Some(mut sprite) = entity.get_mut::<Sprite>() else {
+                                return;
+                            };
+                            sprite.color = Color::srgba(1., 1., 1., 1.);
+                        })
                         .id();
                     TileBlock::Entity(cloned)
                 }
