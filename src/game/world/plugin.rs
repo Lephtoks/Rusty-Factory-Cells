@@ -122,8 +122,7 @@ fn create_cells(
         tilemap.0,
         tilemap.1,
         Transform::from_translation(Vec3::new(0.0, 0.0, 0.0)),
-    )).observe(Cell::on_click_start)
-        .observe(Cell::on_drag_start)
+    )).observe(Cell::on_drag_start)
         .observe(Cell::on_drag)
         .observe(Cell::on_drag_end)
         .observe(Cell::on_hover);

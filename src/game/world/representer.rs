@@ -5,11 +5,11 @@ use bevy::color::Color;
 use bevy::ecs::entity_disabling::Disabled;
 use bevy::log::{error, info};
 use bevy::math::IVec2;
-use bevy::prelude::{ChildOf, Commands, Entity, EntityWorldMut, GlobalTransform, Resource, Visibility, World};
+use bevy::prelude::{ChildOf, Commands, Entity, EntityWorldMut, GlobalTransform, Query, Resource, Transform, Visibility, World};
 use bevy::sprite::Sprite;
 use bevy::sprite_render::TilemapChunk;
 use crate::game::data::direction::Direction;
-use crate::game::world::blocks::WrongBlockMarker;
+use crate::game::world::blocks::{BlockState, WrongBlockMarker};
 use crate::game::world::cell::{Cell, TileBlock};
 use crate::game::world::grid::TileGrid;
 
@@ -137,6 +137,50 @@ impl Representer {
             }
         }
     }
+
+    pub fn build(
+        &mut self,
+        commands: &mut Commands,
+        chunk: &TilemapChunk,
+        cell: &mut Cell,
+        cell_entity: Entity,
+        transforms: &Query<&Transform>,
+    ) {
+        for (_, block) in self.map.drain() {
+            let TileBlock::Entity(entity) = block else {
+                todo!();
+            };
+
+            let Ok(transform) = transforms.get(entity) else {
+                error!("Representer entity {entity:?} has no Transform");
+                commands.entity(entity).despawn();
+                continue;
+            };
+
+            let tile_size = chunk.tile_display_size.as_vec2();
+            let chunk_size = chunk.chunk_size.as_vec2();
+            let tile = IVec2::new(
+                (transform.translation.x / tile_size.x + (chunk_size.x - 1.) / 2.).round() as i32,
+                (transform.translation.y / tile_size.y + (chunk_size.y - 1.) / 2.).round() as i32,
+            );
+
+            if !TileGrid::is_tile_exist(chunk, tile) || cell.is_tile_occupied(tile) {
+                commands.entity(entity).despawn();
+                continue;
+            }
+
+            let mut working_transform = transform.clone();
+            working_transform.translation.z = 1.;
+            commands.entity(entity)
+                .remove::<WrongBlockMarker>()
+                .insert((working_transform, BlockState::WORKING));
+            commands.entity(cell_entity).add_child(entity);
+
+            cell.add_block(tile, TileBlock::Entity(entity));
+        }
+        self.min = IVec2::ZERO;
+        self.max = IVec2::ZERO;
+    }
 }
 #[derive(Resource)]
 pub enum RepresenterStore {
@@ -236,5 +280,25 @@ impl RepresenterStore {
                 representer.despawn(commands);
             }
         }
+    }
+    pub fn build(
+        &mut self,
+        commands: &mut Commands,
+        chunk: &TilemapChunk,
+        cell: &mut Cell,
+        cell_entity: Entity,
+        transforms: &Query<&Transform>,
+    ) {
+        match self {
+            RepresenterStore::One(representer) => {
+                representer.build(commands, chunk, cell, cell_entity, transforms);
+            }
+            RepresenterStore::Many(representers) => {
+                for representer in representers {
+                    representer.build(commands, chunk, cell, cell_entity, transforms);
+                }
+            }
+        }
+        *self = RepresenterStore::One(Representer::new());
     }
 }

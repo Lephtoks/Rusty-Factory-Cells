@@ -174,29 +174,6 @@ impl Cell {
         TilemapChunkTileData::from_y_down_tiles(UVec2::splat(size), data)
     }
 
-    pub fn on_click_start(
-        event: On<PointerPress>,
-        mut cells: Query<(&TilemapChunk, &mut Cell, &GlobalTransform)>,
-        camera: Single<(&Camera, &GlobalTransform), With<MainCamera>>,
-        mut commands: Commands,
-    ) {
-        if event.button != PointerButton::Primary {
-            return;
-        }
-
-        let (tilemap, mut cell, g_trans) = cells.get_mut(event.entity).unwrap();
-
-        let Ok(world_pos) = camera.0.viewport_to_world_2d(camera.1, event.pointer.position) else {
-            error!("Couldn't get camera projection");
-            return;
-        };
-
-        let grid = TileGrid::new(tilemap, g_trans);
-        let tile_pos = grid.world_to_tile(world_pos);
-
-        cell.spawn_block_entity(commands.entity(event.entity), tile_pos, BlockType::Drill)
-    }
-
     pub fn on_drag_start(
         event: On<PointerDragStart>,
         camera: Single<(&Camera, &GlobalTransform), With<MainCamera>>,
@@ -278,28 +255,35 @@ impl Cell {
         mut cells: Query<(&TilemapChunk, &GlobalTransform, &mut Cell)>,
         mut drag_start_pos: ResMut<DragStartPos>,
         camera: Single<(&Camera, &GlobalTransform), With<MainCamera>>,
+        mut store: ResMut<RepresenterStore>,
+        transforms: Query<&Transform>,
     ) {
-        if event.button != PointerButton::Secondary {
-            *drag_start_pos.get_mut(event.button) = None;
-            return;
-        }
-
-        if let Ok(pointer_world) = camera.0.viewport_to_world_2d(camera.1, event.pointer.position) {
-            if let Some(start_world) = drag_start_pos.get(event.button) && let Ok((tilemap, transform, mut cell)) = cells.get_mut(event.entity) {
-                let grid = TileGrid::new(tilemap, transform);
-                let start_tile = grid.world_to_tile(*start_world);
-                let current_tile = grid.world_to_tile(pointer_world);
-                for pos in TileArea::between(start_tile, current_tile).iter() {
-                    cell.remove_block(&mut commands, pos);
+        match event.button {
+            PointerButton::Primary => {
+                if let Ok((tilemap, _, mut cell)) = cells.get_mut(event.entity) {
+                    store.build(&mut commands, tilemap, &mut cell, event.entity, &transforms);
                 }
             }
-        } else {
-            error!("Couldn't get camera projection");
-        };
+            PointerButton::Secondary => {
+                if let Ok(pointer_world) = camera.0.viewport_to_world_2d(camera.1, event.pointer.position) {
+                    if let Some(start_world) = drag_start_pos.get(event.button) && let Ok((tilemap, transform, mut cell)) = cells.get_mut(event.entity) {
+                        let grid = TileGrid::new(tilemap, transform);
+                        let start_tile = grid.world_to_tile(*start_world);
+                        let current_tile = grid.world_to_tile(pointer_world);
+                        for pos in TileArea::between(start_tile, current_tile).iter() {
+                            cell.remove_block(&mut commands, pos);
+                        }
+                    }
+                } else {
+                    error!("Couldn't get camera projection");
+                };
 
-        selection.delete_zone(&mut commands);
+                selection.delete_zone(&mut commands);
+            }
+            PointerButton::Middle => {
+            }
+        }
         *drag_start_pos.get_mut(event.button) = None;
-
     }
     pub fn on_hover(
         event: On<PointerMove>,
